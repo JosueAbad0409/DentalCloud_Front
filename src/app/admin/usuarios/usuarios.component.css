@@ -1,0 +1,29 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.item small,
+.item b {
+  overflow-wrap: anywhere;
+}
+.grid2 label,
+.grid2 select {
+  min-width: 0;
+  max-width: 100%;
+}
+input[type="color"] {
+  padding: 4px;
+  height: 42px;
+  width: 100%;
+}
+@media (max-width: 600px) {
+  .toolbar input {
+    width: 100%;
+  }
+  .item {
+    flex-wrap: wrap;
+  }
+  .item .grow {
+    flex-basis: 100%;
+  }
+}

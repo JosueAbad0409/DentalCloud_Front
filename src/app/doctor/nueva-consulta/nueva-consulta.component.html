@@ -1,0 +1,176 @@
+@if (pending()) {
+  <dc-skeleton tipo="formulario" />
+} @else {
+  @if (!p) {
+    <div class="card">
+      <h2>Seleccionar paciente</h2>
+      <patient-search (pick)="pick($event)" />
+    </div>
+  } @else {
+    <div class="strip row">
+      <b>{{ p.nombres }} {{ p.apellidos }}</b> {{ p.numero_identificacion }} ·
+      {{ age(p.fecha_nacimiento) }} años
+      @if (p.anamnesis?.alergias && p.anamnesis.alergias !== "Sin datos") {
+        <b class="danger">Alergias · {{ p.anamnesis.alergias }}</b>
+      }
+      @if (billing) {
+        <span>Saldo {{ money(p.saldo) }}</span>
+      }
+    </div>
+    <div [class.columns]="mode() === 'visit'" (input)="touch()">
+      @if (clinical) {
+        <div class="stack">
+          <div class="card">
+            <h2>Diagnóstico y evolución</h2>
+            @if (!docs.length && !a.loading()) {
+              <p>
+                Se necesita un odontólogo activo. Revisa las cuentas en
+                Configuración → Usuarios.
+              </p>
+            } @else if (appt.id && !validDoctor) {
+              <p>Reasigna la cita en la agenda antes de iniciar la consulta.</p>
+            }
+            <div class="grid2">
+              <label
+                >Odontólogo<select
+                  [(ngModel)]="form.doctor_id"
+                  [disabled]="!!appt.id"
+                >
+                  <option value="">Seleccionar</option>
+                  @for (d of docs; track d.id) {
+                    <option [value]="d.id">
+                      {{ d.nombre }} · {{ d.especialidad }}
+                    </option>
+                  }
+                </select></label
+              >
+              <label
+                >CIE-10<select [(ngModel)]="form.cie10">
+                  <option value="">Sin código</option>
+                  @for (d of codes; track d.id) {
+                    <option [value]="d.codigo">
+                      {{ d.codigo }} · {{ d.descripcion }}
+                    </option>
+                  }
+                </select></label
+              >
+            </div>
+            @for (k of ["motivo", "diagnostico", "notas", "receta"]; track k) {
+              <label
+                >{{ k === "diagnostico" ? "Diagnóstico" : (k | titlecase)
+                }}<textarea [(ngModel)]="form[k]"></textarea>
+              </label>
+            }
+          </div>
+          @if (mode() === "visit") {
+            <div class="card">
+              <dental-chart
+                [id]="p.id"
+                [embedded]="true"
+                (changed)="chart = $event; touch()"
+              />
+            </div>
+          }
+        </div>
+      }
+      <div class="card checkout">
+        <h2>{{ mode() === "plan" ? "Presupuesto" : "Procedimientos" }}</h2>
+        @if (mode() === "plan") {
+          <label>Nombre del plan<input [(ngModel)]="form.nombre" /></label
+          ><label>Notas<input [(ngModel)]="form.notas" /></label>
+        }
+        <label
+          >Tratamiento<select [(ngModel)]="t">
+            <option value="">Selecciona un tratamiento</option>
+            @for (x of list; track x.id) {
+              <option [value]="x.id">
+                {{ x.nombre }} · {{ money(x.precio) }}
+              </option>
+            }
+          </select></label
+        >
+        <div class="toolbar">
+          <input
+            type="number"
+            placeholder="Pieza FDI"
+            [(ngModel)]="piece"
+          /><button [disabled]="!t" (click)="add()">+ Agregar</button>
+        </div>
+        @for (x of cart; track $index) {
+          <div class="line">
+            <b>{{ x.descripcion }} {{ x.pieza ? "· " + x.pieza : "" }}</b
+            ><small>{{ money(x.precio_unitario) }} por unidad</small>
+            <div class="row">
+              <label
+                >Cantidad<input
+                  type="number"
+                  min="1"
+                  [(ngModel)]="x.cantidad" /></label
+              ><label
+                >Descuento %<input
+                  type="number"
+                  min="0"
+                  max="100"
+                  [(ngModel)]="x.porcentaje_descuento" /></label
+              ><button aria-label="Quitar" (click)="del($index)">×</button>
+            </div>
+          </div>
+        }
+        @if (sale) {
+          <p>Subtotal · {{ money(net) }}</p>
+          <p>IVA {{ tax }}% · {{ money(total - net) }}</p>
+        }
+        <h2>Total {{ money(total) }}</h2>
+        <button
+          class="main w-full"
+          [disabled]="submitted || busy() || (sale && !(tax >= 0))"
+          (click)="proceed()"
+        >
+          {{ sale ? "Proceder al pago" : "Guardar" }}
+        </button>
+      </div>
+    </div>
+  }
+  @if (checkout) {
+    <div class="overlay">
+      <div class="card modal">
+        <h2>Registrar cobro · {{ money(total) }}</h2>
+        <label
+          >Método<select [(ngModel)]="method">
+            <option value="efectivo">Efectivo</option>
+            <option value="tarjeta">Tarjeta</option>
+            <option value="transferencia">Transferencia</option>
+          </select></label
+        >
+        @if (method === "tarjeta") {
+          <label
+            >Diferido<select [(ngModel)]="months">
+              @for (n of [1, 3, 6, 12]; track n) {
+                <option [ngValue]="n">
+                  {{ n === 1 ? "Corriente" : n + " meses" }}
+                </option>
+              }
+            </select></label
+          >
+          <p>Cuota estimada {{ money(pay / months) }}</p>
+        }
+        <label
+          >Monto a cobrar hoy<input
+            type="number"
+            step=".01"
+            min="0"
+            [max]="total"
+            [(ngModel)]="pay" /></label
+        ><button (click)="pay = total">Cobrar total</button>
+        <label>Referencia<input [(ngModel)]="ref" /></label>
+        <p>Saldo pendiente {{ money(total - pay) }}</p>
+        <footer>
+          <button (click)="checkout = false">Volver</button
+          ><button class="main" [disabled]="busy()" (click)="finish()">
+            Confirmar y guardar
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+}

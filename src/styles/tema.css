@@ -1,0 +1,16 @@
+:root {
+  --nav: #0f2a3d;
+  --teal: #087e74;
+  --line: #e2e8f0;
+  --muted: #62778a;
+  --mono: "JetBrains Mono Variable", monospace;
+  font:
+    14px/1.55 "Plus Jakarta Sans Variable",
+    sans-serif;
+  color: #17344a;
+  background: #f6f8f9;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}

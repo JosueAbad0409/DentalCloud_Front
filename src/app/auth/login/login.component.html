@@ -1,0 +1,94 @@
+<div class="login">
+  <div class="loginbox">
+    <div class="brand"><img src="mark.svg" alt="" />DentalCloud</div>
+    <form class="card" ngNativeValidate (ngSubmit)="submit()">
+      <h1>{{ titles[step] }}</h1>
+      <p>
+        {{
+          [
+            "Accede al espacio de trabajo de tu clínica.",
+            "Ingresa el correo
+        asociado a tu cuenta.",
+            "Introduce el código de seis dígitos que
+        recibiste.",
+            "Usa al menos 12 caracteres y hasta 72 bytes.",
+          ][step]
+        }}
+      </p>
+      @if (step < 2) {
+        <label
+          >Correo electrónico
+          <div class="field">
+            <lucide-icon name="mail" /><input
+              type="email"
+              required
+              autocomplete="username"
+              [formControl]="email"
+              placeholder="nombre@clinica.com"
+            /></div
+        ></label>
+      }
+      @if (step === 2) {
+        <label
+          >Código<input
+            name="code"
+            required
+            pattern="[0-9]{6}"
+            inputmode="numeric"
+            [(ngModel)]="code"
+        /></label>
+      }
+      @if (!step || step === 3) {
+        <label
+          >Contraseña
+          <div class="field">
+            <lucide-icon name="lock" /><input
+              name="password"
+              [autocomplete]="step ? 'new-password' : 'current-password'"
+              [type]="show ? 'text' : 'password'"
+              [(ngModel)]="password"
+              required
+              [minlength]="step ? 12 : 1"
+              placeholder="Tu contraseña"
+            /><button
+              type="button"
+              aria-label="Mostrar u ocultar"
+              (click)="show = !show"
+            >
+              <lucide-icon [name]="show ? 'eye-off' : 'eye'" />
+            </button></div
+        ></label>
+      }
+      @if (step === 3) {
+        <label
+          >Confirmar contraseña<input
+            name="again"
+            type="password"
+            required
+            [(ngModel)]="again"
+        /></label>
+      }
+      @if (busy() && !step) {
+        <p role="status">
+          Conectando con la clínica… Si el servidor estaba en reposo, el primer
+          acceso puede tardar unos minutos.
+        </p>
+      }
+      <button class="main w-full" [disabled]="busy()">
+        {{ busy() ? "Procesando…" : actions[step]
+        }}<lucide-icon name="arrow-right" />
+      </button>
+      <button
+        type="button"
+        class="link w-full"
+        [disabled]="busy()"
+        (click)="change(step ? 0 : 1)"
+      >
+        {{ step ? "Volver al inicio" : "¿Olvidaste tu contraseña?" }}
+      </button>
+    </form>
+    <small class="row justify-center"
+      ><lucide-icon name="shield-check" />Ecuador · USD · Odontograma FDI</small
+    >
+  </div>
+</div>

@@ -1,0 +1,124 @@
+@if (pending()) {
+  <dc-skeleton tipo="dientes" />
+} @else {
+  <div class="toolbar">
+    <h2>Odontograma FDI</h2>
+    <div class="tabs">
+      @for (t of ["adulto", "infantil"]; track t) {
+        <button type="button" [class.on]="type === t" (click)="switch(t)">
+          {{ t | titlecase }}
+        </button>
+      }
+    </div>
+    @if (versions.length) {
+      <select
+        aria-label="Historial de versiones"
+        [ngModel]="version"
+        (ngModelChange)="switch(type, $event)"
+      >
+        <option value="" disabled>Versiones</option>
+        @for (v of versions; track v.id) {
+          <option [value]="v.id">
+            v{{ v.version }} ·
+            {{ v.creado_el | date: "dd/MM/yy HH:mm" : "-0500" }} ·
+            {{ v.denticion }}
+          </option>
+        }
+      </select>
+    }
+  </div>
+  <div class="row">
+    @for (g of groups; track $index) {
+      <small
+        >{{
+          [
+            "Caries",
+            "Restauraciones",
+            "Prótesis e implantes",
+            "Ausencias y
+    exodoncias",
+          ][$index]
+        }}
+        · {{ count(g) }}</small
+      >
+    }
+  </div>
+  <div class="tools">
+    @for (n of names; track n) {
+      <button type="button" [class.on]="tool === n" (click)="tool = n">
+        <i [style.background]="palette[n]"></i>{{ n | titlecase }}
+      </button>
+    }
+  </div>
+  <small
+    >Selecciona una cara o pulsa el nombre para marcar la pieza completa.
+    Desliza para ver los cuadrantes.</small
+  >
+  <div class="scroll">
+    @for (line of rows; track $index) {
+      <div class="jaw">
+        @for (p of line; track p) {
+          <div [class.split]="$index === line.length / 2">
+            {{ p }}
+            <svg viewBox="0 0 60 60">
+              @for (f of faces(p); track f) {
+                <polygon
+                  [attr.points]="paths[$index]"
+                  tabindex="0"
+                  role="button"
+                  [attr.aria-label]="p + ' ' + f"
+                  [attr.fill]="palette[shade(p, f)]"
+                  (click)="mark(p, f)"
+                  (keydown.enter)="mark(p, f)"
+                >
+                  <title>
+                    {{ p }} · {{ f }} · {{ teeth[p]?.[f] || "sano" }}
+                  </title>
+                </polygon>
+              }
+              @if (["ausente", "extraccion"].includes(teeth[p]?.estado)) {
+                <path
+                  d="M6 6L54 54M54 6L6 54"
+                  stroke="white"
+                  stroke-width="4"
+                  pointer-events="none"
+                />
+              }
+            </svg>
+            <button type="button" (click)="mark(p)">
+              {{
+                teeth[p]?.estado && teeth[p].estado !== "sano"
+                  ? teeth[p].estado
+                  : "+"
+              }}
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+  <label
+    >Observaciones<textarea [(ngModel)]="notes" (input)="emit()"></textarea>
+  </label>
+  <footer>
+    <button
+      type="button"
+      [disabled]="!undo.length"
+      (click)="teeth = undo.pop()!; emit()"
+    >
+      Deshacer</button
+    ><button type="button" (click)="clear()">Limpiar</button>
+    @if (!embedded()) {
+      <button
+        type="button"
+        class="main"
+        [disabled]="busy()"
+        (click)="persist()"
+      >
+        Guardar versión
+      </button>
+    } @else {
+      <small>Los cambios se guardarán con la consulta.</small>
+    }
+  </footer>
+}

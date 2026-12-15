@@ -1,0 +1,48 @@
+<div
+  role="status"
+  aria-live="polite"
+  class="skeleton"
+  [attr.data-tipo]="tipo()"
+>
+  <span class="sr">Cargando datos…</span>
+  <div aria-hidden="true">
+    @if (tipo() === "resumen") {
+      <div class="metrics">
+        @for (i of items.slice(0, 4); track i) {
+          <div class="block"><i class="short"></i><i class="number"></i></div>
+        }
+      </div>
+    }
+    @if (tipo() === "dientes") {
+      @for (arch of [1, 2]; track arch) {
+        <div class="arch">
+          @for (n of items; track n) {
+            <i></i>
+          }
+        </div>
+      }
+    } @else if (tipo() === "formulario" || tipo() === "ficha") {
+      @if (tipo() === "ficha") {
+        <div class="entry">
+          <i class="dot"></i>
+          <div class="lines"><i></i><i class="short"></i></div>
+        </div>
+      }
+      <div class="fields">
+        @for (i of items.slice(0, 6); track i) {
+          <div><i class="short"></i><i class="field"></i></div>
+        }
+      </div>
+    } @else {
+      @for (i of items.slice(0, filas()); track i) {
+        <div class="entry">
+          <i class="dot"></i>
+          <div class="lines">
+            <i [style.width.%]="64 - (i % 3) * 10"></i><i class="sub"></i>
+          </div>
+          <i class="end"></i>
+        </div>
+      }
+    }
+  </div>
+</div>

@@ -1,0 +1,11 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+textarea {
+  min-height: 8rem;
+}
+.item small {
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,11 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.item .grow {
+  min-width: min(100%, 175px);
+}
+.item small {
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,13 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.item .mono {
+  text-align: right;
+}
+@media (max-width: 700px) {
+  .item .mono {
+    margin-left: auto;
+  }
+}

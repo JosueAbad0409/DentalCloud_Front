@@ -1,0 +1,167 @@
+@media (max-width: 1120px) {
+  .columns {
+    grid-template-columns: 100%;
+  }
+  .stats {
+    gap: 10px;
+  }
+  .stats .card {
+    padding: 14px;
+  }
+}
+@media (max-width: 980px) {
+  aside {
+    display: none;
+  }
+  aside.show {
+    display: flex;
+  }
+  main {
+    margin: 0;
+  }
+  .mobile {
+    display: flex;
+  }
+  header h2 {
+    font-size: 16px;
+  }
+}
+@media (max-width: 700px) {
+  header {
+    padding: 10px 14px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  header h2 {
+    flex: 1;
+  }
+  header patient-search {
+    order: 5;
+    width: 100%;
+  }
+  header .btn {
+    font-size: 12px;
+  }
+  .canvas {
+    padding: 14px 12px 42px;
+  }
+  .card {
+    padding: 16px;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 12px 0;
+  }
+  .stats strong {
+    font-size: 18px;
+  }
+  .stats .card {
+    font-size: 12px;
+    padding: 12px;
+  }
+  .stats .period button {
+    padding: 3px;
+  }
+  .grid2 {
+    grid-template-columns: 100%;
+  }
+  .row,
+  .toolbar,
+  footer,
+  .item {
+    gap: 8px;
+  }
+  .item > div.grow {
+    flex-basis: 62%;
+  }
+  .item > * {
+    max-width: 100%;
+  }
+  .toolbar input[type="date"] {
+    flex: 1 1 125px;
+  }
+  .modal {
+    max-height: 95dvh;
+  }
+  .overlay {
+    padding: 8px;
+  }
+
+  .tiles {
+    grid-template-columns: 1fr;
+  }
+  .tabs button {
+    padding: 8px;
+  }
+  .search input {
+    font-size: 14px;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+@media print {
+  body {
+    background: white;
+  }
+  aside,
+  header,
+  button,
+  footer,
+  .toast,
+  .progress,
+  .btn {
+    display: none !important;
+  }
+  main {
+    margin: 0;
+  }
+  .overlay,
+  .modal {
+    position: static;
+    display: block;
+    max-height: none;
+    width: 100%;
+    overflow: visible;
+    box-shadow: none;
+    background: white;
+    border: 0;
+  }
+  body:has(#printable-receipt) main,
+  body:has(#cash) .canvas > ng-component > *:not(#cash) {
+    display: none;
+  }
+  body:has(#cash):not(:has(#printable-receipt)) .canvas .toolbar,
+  body:has(#cash) #cash ~ * {
+    display: none;
+  }
+  .item {
+    break-inside: avoid;
+  }
+}
+
+@media (max-width: 700px) {
+  .tabs button,
+  button,
+  .btn {
+    min-height: 39px;
+  }
+  .stats .period button {
+    min-height: 28px;
+  }
+
+  .toolbar > select {
+    max-width: 100%;
+  }
+}
+@media print {
+  body:has(#cash) .canvas > ng-component > *:not(#cash) {
+    display: none !important;
+  }
+  #cash .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+}

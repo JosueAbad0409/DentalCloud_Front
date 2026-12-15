@@ -1,0 +1,272 @@
+@if (!p && pending()) {
+  <dc-skeleton tipo="ficha" />
+} @else if (p; as x) {
+  <div class="card patient">
+    <div class="row">
+      <span class="avatar">{{ x.nombres[0] }}{{ x.apellidos[0] }}</span>
+      <div class="grow">
+        <h2>{{ x.nombres }} {{ x.apellidos }}</h2>
+        <small
+          >{{ x.numero_expediente }} · {{ x.numero_identificacion }} ·
+          {{ age(x.fecha_nacimiento) }} años · {{ x.telefono }}</small
+        >
+      </div>
+      @if (billing) {
+        <b>Saldo {{ money(x.saldo) }}</b>
+      }
+      <a class="btn" routerLink="/pacientes" [queryParams]="{ editar: x.id }"
+        >Editar datos</a
+      >
+      @if (clinic) {
+        <button class="main" (click)="consult(x.id)">+ Nueva consulta</button>
+      }
+    </div>
+    @if (x.anamnesis?.alergias && x.anamnesis.alergias !== "Sin datos") {
+      <p class="danger">Alergias · {{ x.anamnesis.alergias }}</p>
+    }
+  </div>
+  <div class="tabs">
+    @for (t of available; track t) {
+      <button [class.on]="t === tab" (click)="load(t)">
+        {{ t }}
+      </button>
+    }
+  </div>
+  <div class="card">
+    @if (pending()) {
+      <dc-skeleton tipo="lista" />
+    } @else {
+      @switch (tab) {
+        @case ("Datos") {
+          <div class="grid2">
+            <div>
+              <h2>Información personal</h2>
+              <p>{{ x.fecha_nacimiento }} · {{ x.sexo }} · {{ x.estado }}</p>
+              <p>{{ x.email }} · {{ x.direccion }}</p>
+              <h3>Contacto de emergencia</h3>
+              <p>
+                {{ x.contacto_emergencia?.nombre }} ·
+                {{ x.contacto_emergencia?.parentesco }}
+                {{ x.contacto_emergencia?.telefono }}
+              </p>
+            </div>
+            @if (clinic) {
+              <div>
+                <h2>Anamnesis</h2>
+                @for (k of x.anamnesis | keyvalue; track k.key) {
+                  <p>
+                    <b>{{ k.key }}</b> ·
+                    {{
+                      k.value === true
+                        ? "Sí"
+                        : k.value === false
+                          ? "No"
+                          : k.value
+                    }}
+                  </p>
+                } @empty {
+                  <p>Sin antecedentes registrados.</p>
+                }
+              </div>
+            }
+          </div>
+        }
+        @case ("Odontograma") {
+          <dental-chart
+            [id]="x.id"
+            (changed)="dirty = true"
+            (saved)="dirty = false"
+          />
+        }
+        @case ("Historial") {
+          <div class="toolbar">
+            <h2>Historial clínico</h2>
+            <button class="ml-auto" (click)="start('event')">
+              + Registrar evento
+            </button>
+          </div>
+        }
+        @case ("Presupuestos") {
+          <button (click)="start('plan')">+ Nuevo presupuesto</button>
+        }
+        @case ("Consentimientos") {
+          <h2>Registrar consentimiento</h2>
+          <label
+            >Plantilla<select [(ngModel)]="consent.plantilla_id">
+              @for (f of forms; track f.id) {
+                <option [value]="f.id">{{ f.nombre }}</option>
+              }
+            </select></label
+          >
+          @if (content) {
+            <p>{{ content }}</p>
+            <label
+              >Aceptante o representante<input
+                [(ngModel)]="consent.aceptante" /></label
+            ><label
+              >Identificación<input
+                [(ngModel)]="consent.identificacion_aceptante" /></label
+            ><label
+              >Firma escrita por el aceptante<input
+                [(ngModel)]="consent.firma" /></label
+            ><button class="main" [disabled]="busy()" (click)="sign()">
+              Aceptar y registrar
+            </button>
+          }
+        }
+        @case ("Archivos") {
+          <label
+            class="drop"
+            (dragover)="$event.preventDefault()"
+            (drop)="
+              $event.preventDefault(); add($event.dataTransfer?.files || null)
+            "
+            >Arrastra o selecciona archivos · Hasta 25 MB por archivo<input
+              type="file"
+              multiple
+              #file
+              (change)="add(file.files); file.value = ''"
+          /></label>
+          @for (q of queue; track q) {
+            <div class="toolbar">
+              <input [(ngModel)]="q.nombre" /><select [(ngModel)]="q.categoria">
+                @for (c of cats; track c) {
+                  <option>{{ c }}</option>
+                }</select
+              ><button (click)="queue.splice($index, 1)">Quitar</button>
+            </div>
+          }
+          @if (queue.length) {
+            <button class="main" [disabled]="busy()" (click)="upload()">
+              Subir archivos
+            </button>
+          }
+          <label
+            >Filtrar<select [(ngModel)]="filter">
+              <option value="">Todas las categorías</option>
+              @for (c of cats; track c) {
+                <option>{{ c }}</option>
+              }
+            </select></label
+          >
+        }
+      }
+      @for (r of rows; track r.id) {
+        @if (tab === "Historial" || tab === "Presupuestos") {
+          <div class="line">
+            <div class="row">
+              <b
+                >{{ r.nombre || r.motivo || "Consulta" }} ·
+                {{
+                  r.fecha || r.creado_el | date: "dd/MM/yyyy HH:mm" : "-0500"
+                }}</b
+              ><span>{{ doctor(r.doctor_id) || r.estado }}</span
+              ><b class="ml-auto">{{ money(total(r)) }}</b>
+            </div>
+            <p>{{ r.cie10 }} {{ r.diagnostico }} {{ r.notas }}</p>
+            @if (r.receta) {
+              <p>Receta · {{ r.receta }}</p>
+            }
+            @for (l of r.items || r.procedimientos; track l.id) {
+              <p>
+                {{ l.cantidad }} × {{ l.descripcion }}
+                {{ l.pieza ? "· FDI " + l.pieza : "" }} ·
+                {{ money(l.total_linea) }} {{ l.estado }}
+              </p>
+            }
+            @if (
+              !r.factura_id &&
+              (!r.estado || r.estado === "pendiente" || tab === "Historial")
+            ) {
+              <div class="row">
+                <button (click)="start(r.items ? 'plan' : 'event', r)">
+                  Editar</button
+                ><button (click)="action(r)">Eliminar</button>
+                @if (r.items) {
+                  <button (click)="action(r, true)">Aprobar presupuesto</button>
+                }
+              </div>
+            }
+          </div>
+        }
+        @if (tab === "Pagos") {
+          <div class="item">
+            {{ r.numero_factura }} · {{ r.estado }} · Total
+            {{ money(r.total) }} · Abonado {{ money(r.monto_pagado) }} · Saldo
+            {{ money(r.saldo) }}
+            <a
+              class="btn"
+              routerLink="/caja"
+              [queryParams]="{ numero: r.numero_factura }"
+              >Ir a caja</a
+            >
+          </div>
+        }
+        @if (tab === "Consentimientos") {
+          <details class="line">
+            <summary>
+              {{ r.aceptante }} ·
+              {{ r.creado_el | date: "dd/MM/yyyy" : "-0500" }}
+            </summary>
+            <p>{{ r.contenido }}</p>
+          </details>
+        }
+        @if (tab === "Archivos" && (!filter || r.categoria === filter)) {
+          <div class="item">
+            <lucide-icon name="file-text" />
+            <div class="grow">
+              {{ r.nombre
+              }}<small
+                >{{ r.categoria }} · {{ r.bytes / 1024 | number: "1.0-1" }} KB ·
+                {{ r.creado_el | date: "dd/MM/yy" : "-0500" }}</small
+              >
+            </div>
+            @if (
+              [
+                "image/png",
+                "image/jpeg",
+                "image/webp",
+                "application/pdf",
+              ].includes(r.mime)
+            ) {
+              <button (click)="preview(r)">Ver</button>
+            }
+            <button (click)="preview(r, false)">Descargar</button
+            ><button (click)="rename(r)">Renombrar</button
+            ><button (click)="action(r)">Eliminar</button>
+          </div>
+        }
+      } @empty {
+        @if (tabs[tab] && tab !== "Odontograma") {
+          <p>Sin registros.</p>
+        }
+      }
+    }
+  </div>
+  @if (mode) {
+    <div class="overlay">
+      <div class="modal card">
+        <button (click)="load()">Cerrar</button
+        ><dc-visit
+          [mode]="mode"
+          [entry]="draft"
+          [subject]="x"
+          (changed)="dirty = $event"
+          (done)="load()"
+        />
+      </div>
+    </div>
+  }
+  @if (view) {
+    <div class="overlay">
+      <div class="modal card">
+        <button (click)="close()">Cerrar</button>
+        @if (pdf) {
+          <iframe title="Documento" [src]="pdf"></iframe>
+        } @else {
+          <img class="w-full" [src]="view.url" alt="Archivo clínico" />
+        }
+      </div>
+    </div>
+  }
+}

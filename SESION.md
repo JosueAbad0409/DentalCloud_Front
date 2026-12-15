@@ -1,0 +1,12 @@
+# DentalCloud · Sesión V4
+
+1. En el repositorio Java aplica el parche de dos archivos, conservando el resto de tu código. Sube el commit y espera a que Render muestre Live. No requiere cambios de Supabase, Storage ni JWT_SECRET. El parche devuelve el perfil básico junto con los tokens, por lo que se evita una segunda consulta al iniciar y al renovar. Si aún está la versión anterior se consulta /auth/me por compatibilidad.
+2. En el repositorio Angular copia el contenido del ZIP completo, incluidos public/_worker.js, public/_routes.json, session-local.mjs y proxy.mjs. Reinicia el proceso de desarrollo. Usa Node 22.22 o Node 24, npm ci y npm start. Abre http://localhost:5173. No uses un servidor estático genérico.
+3. Para Cloudflare Pages publica desde GitHub. El comando es npm run build y la carpeta es dist/dentalcloud/browser. Las rutas /session/* requieren el Worker incluido. Verifica que POST /session/login responde con JSON. Si aparece HTML, 404 o 405, comprueba que se haya desplegado el Worker. No compartas la respuesta, contiene un token de acceso. Mantén la URL HTTPS de Pages en CORS_ORIGINS de Render para el resto de solicitudes.
+4. Prueba con una cuenta de ensayo. Abre Pacientes, presiona F5 dos veces y revisa que permanezcas en esa ruta. Cierra sesión y vuelve a abrir /pacientes para confirmar que queda bloqueada.
+
+El token de acceso dura 15 minutos y se usa en memoria. Para renovar, el servidor usa una cookie de sesión HttpOnly y SameSite=Strict, con Secure por HTTPS. Al recargar, Angular pide una nueva sesión válida antes de abrir rutas privadas. La pestaña conserva solo una etiqueta aleatoria sin credenciales en sessionStorage. Si eliminas cookies o la cuenta se revoca, vuelve a iniciar sesión. Usa Cerrar sesión al terminar en un equipo compartido. La recarga no guarda formularios sin enviar.
+
+La pantalla de acceso consulta /health una vez al abrirse para iniciar el arranque mientras escribes. El servidor puede tardar si estaba en reposo. El cliente admite hasta 210 segundos de espera, aunque otros servicios intermedios pueden aplicar sus propios límites. No se mantiene un sondeo permanente.
+
+Si cambias de backend, actualiza la dirección de Render en public/_worker.js, public/_headers, src/environments/environment.ts y proxy.json. Para probar todo contra un backend local inicia npm start con DENTAL_LOCAL_API=http://127.0.0.1:8081 en el entorno de Node.

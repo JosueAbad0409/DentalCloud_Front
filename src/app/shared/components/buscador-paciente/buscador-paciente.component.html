@@ -1,0 +1,35 @@
+<div class="relative">
+  <div class="search">
+    <lucide-icon name="search" /><input
+      [formControl]="q"
+      placeholder="Buscar paciente, cédula o expediente"
+      aria-label="Buscar paciente"
+      (focus)="focus = true"
+      (blur)="hide()"
+      (keydown.escape)="focus = false"
+    />
+  </div>
+  @let list = results | async;
+  @if (focus && q.value.trim()) {
+    <div class="dropdown">
+      @if (!list) {
+        <dc-skeleton tipo="busqueda" [filas]="2" />
+      } @else {
+        @for (p of list.data; track p.id) {
+          <button
+            type="button"
+            (mousedown)="$event.preventDefault()"
+            (click)="select(p)"
+          >
+            {{ p.nombres }} {{ p.apellidos
+            }}<small
+              >{{ p.numero_expediente }} · {{ p.numero_identificacion }}</small
+            >
+          </button>
+        } @empty {
+          <p>Sin coincidencias</p>
+        }
+      }
+    </div>
+  }
+</div>

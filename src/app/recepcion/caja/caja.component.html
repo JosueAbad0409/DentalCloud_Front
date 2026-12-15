@@ -1,0 +1,101 @@
+<div class="toolbar">
+  <h1>Caja del día</h1>
+  <button class="ml-auto" (click)="print()">Imprimir cierre</button
+  ><button class="main" (click)="create = true">+ Nueva factura</button>
+</div>
+@if (pending()) {
+  <dc-skeleton tipo="resumen" />
+} @else {
+  <div id="cash">
+    <h3>{{ a.clinic().nombre }} · {{ today }}</h3>
+    <div class="stats">
+      @for (k of keys; track k) {
+        <div class="card">
+          {{ k.replace("_", " ") | titlecase
+          }}<strong>{{ money(cash[k]) }}</strong>
+        </div>
+      }
+    </div>
+  </div>
+  <div class="card">
+    <div class="toolbar">
+      <input placeholder="Factura o paciente" [(ngModel)]="term" /><select
+        [(ngModel)]="status"
+      >
+        <option value="">Todos los estados</option>
+        @for (n of ["Pendiente", "Parcial", "Cobrado", "Anulada"]; track n) {
+          <option>{{ n }}</option>
+        }</select
+      ><select [(ngModel)]="method" (change)="load()">
+        <option value="">Todos los métodos</option>
+        @for (n of ["efectivo", "tarjeta", "transferencia"]; track n) {
+          <option>{{ n }}</option>
+        }
+      </select>
+    </div>
+    @for (f of list; track f.id) {
+      <div class="item">
+        <div class="grow">
+          <b>{{ f.paciente }}</b><small
+            >{{ f.numero_factura }} ·
+            {{ f.fecha | date: "dd/MM/yyyy" : "-0500" }}</small
+          >
+        </div>
+        <span class="tag">{{ f.estado }}</span>
+        <div>
+          {{ money(f.total) }}<small>Saldo {{ money(f.saldo) }}</small>
+        </div>
+        <button (click)="open(f.id)">Detalle</button>
+        @if (f.estado !== "Anulada") {
+          @if (+f.saldo > 0) {
+            <button
+              class="main"
+              (click)="selected = f; amount = +f.saldo; ref = ''"
+            >
+              Abonar
+            </button>
+          }
+          @if (admin) {
+            <button class="danger" (click)="cancel(f)">Anular</button>
+          }
+        }
+      </div>
+    } @empty {
+      <p>Sin facturas para este filtro.</p>
+    }
+  </div>
+}
+@if (selected; as f) {
+  <div class="overlay">
+    <div class="modal card">
+      <h2>Abonar · {{ f.numero_factura }}</h2>
+      <p>{{ f.paciente }} · Saldo {{ money(f.saldo) }}</p>
+      <label>Monto<input type="number" [(ngModel)]="amount" /></label
+      ><label
+        >Método<select [(ngModel)]="via">
+          @for (n of ["efectivo", "tarjeta", "transferencia"]; track n) {
+            <option>{{ n }}</option>
+          }
+        </select></label
+      ><label>Referencia<input [(ngModel)]="ref" /></label>
+      <footer>
+        <button (click)="selected = undefined">Cancelar</button
+        ><button class="main" [disabled]="busy()" (click)="pay(f)">
+          Registrar abono
+        </button>
+      </footer>
+    </div>
+  </div>
+}
+@if (create) {
+  <div class="overlay">
+    <div class="card modal">
+      <button (click)="closeNew()">Cerrar</button
+      ><dc-visit
+        mode="invoice"
+        (changed)="dirty = $event"
+        (done)="create = false; load()"
+      />
+    </div>
+  </div>
+}

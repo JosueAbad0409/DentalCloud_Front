@@ -1,0 +1,189 @@
+<div class="toolbar">
+  <h1>{{ pending() ? "Pacientes" : total + " pacientes" }}</h1>
+  <button class="main ml-auto" (click)="open()">+ Nuevo paciente</button>
+</div>
+<div class="card">
+  <div class="toolbar">
+    <input
+      class="grow"
+      placeholder="Nombre, cédula, teléfono o expediente"
+      [formControl]="term"
+    /><select [(ngModel)]="state" (change)="load()">
+      <option value="">Todos</option>
+      <option value="activo">Activos</option>
+      <option value="inactivo">Inactivos</option>
+    </select>
+  </div>
+  @if (pending()) {
+    <dc-skeleton tipo="lista" />
+  } @else {
+    @for (p of rows; track p.id) {
+      <div class="item">
+        <span class="avatar">{{ p.nombres[0] }}{{ p.apellidos[0] }}</span>
+        <div class="grow">
+          <a [routerLink]="['/pacientes', p.id]"
+            >{{ p.apellidos }}, {{ p.nombres }}</a
+          ><small>{{ p.numero_expediente }} · {{ p.estado }}</small>
+        </div>
+        <div class="grow">
+          {{ p.numero_identificacion }} ·
+          {{ age(p.fecha_nacimiento) }} años<small>{{ p.telefono }}</small>
+        </div>
+        @if (billing) {
+          <b class="mono">{{ money(p.saldo) }}</b>
+        }
+        <a class="btn" [routerLink]="['/pacientes', p.id]">Ver ficha</a
+        ><button aria-label="Editar" (click)="open(p.id)">
+          <lucide-icon name="pen-line" />
+        </button>
+        @if (admin) {
+          <button aria-label="Dar de baja" (click)="remove(p)">
+            <lucide-icon name="trash-2" />
+          </button>
+        }
+      </div>
+    } @empty {
+      <p>
+        {{ "Sin resultados. Puedes registrar un nuevo paciente." }}
+      </p>
+    }
+    <footer>
+      <button [disabled]="page <= 1" (click)="load(page - 1)">Anterior</button
+      >{{ page
+      }}<button [disabled]="page * 8 >= total" (click)="load(page + 1)">
+        Siguiente
+      </button>
+    </footer>
+  }
+</div>
+@if (edit; as p) {
+  <div class="overlay">
+    <form
+      class="card modal"
+      ngNativeValidate
+      (ngSubmit)="submit(p)"
+      (input)="dirty = true"
+      (invalid)="step = 0"
+    >
+      <h2>{{ p.id ? "Editar" : "Nuevo" }} paciente</h2>
+      <div class="tabs">
+        @for (t of tabs; track t) {
+          <button
+            type="button"
+            [class.on]="step === $index"
+            (click)="step = $index"
+          >
+            {{ t }}
+          </button>
+        }
+      </div>
+      <div [hidden]="step !== 0">
+        <div class="grid2">
+          <label
+            >Nombres *<input name="n" required [(ngModel)]="p.nombres" /></label
+          ><label
+            >Apellidos *<input name="a" required [(ngModel)]="p.apellidos"
+          /></label>
+          <label
+            >Documento<select name="t" [(ngModel)]="p.tipo_identificacion">
+              <option value="cedula">Cédula</option>
+              <option value="pasaporte">Pasaporte</option>
+              <option value="ruc">RUC</option>
+            </select></label
+          >
+          <label
+            >Identificación *<input
+              name="id"
+              required
+              [(ngModel)]="p.numero_identificacion"
+          /></label>
+          <label
+            >Nacimiento · {{ age(p.fecha_nacimiento) }} años<input
+              type="date"
+              required
+              name="fn"
+              [max]="today"
+              [(ngModel)]="p.fecha_nacimiento"
+          /></label>
+          <label
+            >Sexo<select name="s" [(ngModel)]="p.sexo">
+              <option>Femenino</option>
+              <option>Masculino</option>
+              <option>Otro</option>
+            </select></label
+          >
+          <label
+            >Teléfono *<input
+              name="tel"
+              required
+              pattern="[+]593[2-9][0-9]{7,8}"
+              placeholder="+593990000000"
+              [(ngModel)]="p.telefono"
+          /></label>
+          <label
+            >Correo<input name="e" type="email" [(ngModel)]="p.email"
+          /></label>
+          <label
+            >Estado<select name="st" [(ngModel)]="p.estado">
+              <option value="activo">Activo</option>
+              <option value="inactivo">Inactivo</option>
+            </select></label
+          >
+          <label>Dirección<input name="dir" [(ngModel)]="p.direccion" /></label>
+        </div>
+      </div>
+      <div [hidden]="step !== 1">
+        <label
+          >Nombres y apellidos del contacto<input
+            name="en"
+            [(ngModel)]="p.contacto_emergencia.nombre" /></label
+        ><label
+          >Teléfono +593<input
+            name="et"
+            [(ngModel)]="p.contacto_emergencia.telefono" /></label
+        ><label
+          >Parentesco<input
+            name="ep"
+            [(ngModel)]="p.contacto_emergencia.parentesco"
+        /></label>
+      </div>
+      @if (step === 2) {
+        <div class="grid2">
+          @for (k of risks; track k) {
+            <label class="row"
+              ><input
+                type="checkbox"
+                [name]="k"
+                [(ngModel)]="p.anamnesis[k]"
+              />{{ k }}</label
+            >
+          }
+        </div>
+        @for (
+          k of [
+            "alergias",
+            "antecedentes",
+            "medicamentos",
+            "observaciones",
+            "ocupacion",
+          ];
+          track k
+        ) {
+          <label [class.danger]="k === 'alergias'"
+            >{{ k | titlecase
+            }}<textarea [name]="k" [(ngModel)]="p.anamnesis[k]"></textarea>
+          </label>
+        }
+      }
+      <footer>
+        <button type="button" (click)="close()">Cancelar</button>
+        @if (step < tabs.length - 1) {
+          <button type="button" (click)="step = step + 1">Siguiente</button>
+        }
+        <button class="main" (click)="step = 0" [disabled]="busy()">
+          Guardar paciente
+        </button>
+      </footer>
+    </form>
+  </div>
+}

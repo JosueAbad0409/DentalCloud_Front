@@ -1,0 +1,12 @@
+@if (auth.restoring()) {
+  <div class="restoring" role="status">
+    <img src="mark.svg" alt="" width="40" /> Verificando tu sesión…
+  </div>
+}
+@if (a.loading()) {
+  <div class="progress"></div>
+}
+<router-outlet />
+@if (a.receipt()) {
+  <receipt-view />
+}

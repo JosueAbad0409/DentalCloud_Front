@@ -1,0 +1,12 @@
+{
+  "/api/**": {
+    "target": "https://dentalcloud-di80.onrender.com",
+    "secure": true,
+    "changeOrigin": true
+  },
+  "/health": {
+    "target": "https://dentalcloud-di80.onrender.com",
+    "secure": true,
+    "changeOrigin": true
+  }
+}

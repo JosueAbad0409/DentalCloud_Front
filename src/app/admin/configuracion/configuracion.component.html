@@ -1,0 +1,154 @@
+<div class="tabs">
+  @for (t of tabs; track t) {
+    <button [class.on]="t === tab" (click)="load(t)">
+      {{ labels[t] }}
+    </button>
+  }
+</div>
+@if (pending() && tab !== "users") {
+  <dc-skeleton
+    [tipo]="
+      tab === 'settings' || tab === 'settings/schedule' ? 'formulario' : 'lista'
+    "
+  />
+} @else {
+  @if (tab === "users") {
+    <dc-usuarios />
+  } @else if (tab === "settings/schedule") {
+    <div class="card">
+      <h2>Horario de atención</h2>
+      @for (d of hours; track d.dia) {
+        <div class="item">
+          <label class="row grow"
+            ><input
+              [disabled]="!admin"
+              type="checkbox"
+              [(ngModel)]="d.activo"
+            />{{ d.nombre }}</label
+          ><input
+            [disabled]="!admin || !d.activo"
+            type="time"
+            [(ngModel)]="d.apertura"
+          /><input
+            [disabled]="!admin || !d.activo"
+            type="time"
+            [(ngModel)]="d.cierre"
+          />
+        </div>
+      }
+      @if (admin && hours.length) {
+        <button class="main" [disabled]="busy()" (click)="submit()">
+          Guardar horarios
+        </button>
+      }
+    </div>
+  } @else if (!inline) {
+    <div class="card">
+      @if (tab === "specialties") {
+        <h2>Especialidades</h2>
+        <p>
+          Agrega las áreas de atención de la clínica. Asigna cada odontólogo a
+          su especialidad en Usuarios.
+        </p>
+      }
+      <div class="toolbar">
+        <input class="grow" placeholder="Buscar…" [(ngModel)]="q" />
+        @if (admin && fields[tab]) {
+          <button class="main" (click)="start({})">
+            {{ tab === "specialties" ? "+ Nueva especialidad" : "+ Agregar" }}
+          </button>
+        }
+      </div>
+      @for (r of list; track r.id) {
+        <div class="item">
+          <div class="grow">
+            <b>{{ r.codigo }} {{ r.nombre || r.accion }}</b
+            ><small>{{ r.entidad }}</small>
+          </div>
+          @if (tab === "audit-logs") {
+            <small
+              >{{ r.creado_el | date: "dd/MM/yyyy HH:mm" : "-0500" }} ·
+              {{ r.usuario_id }}</small
+            >
+          }
+          @if (r.activo !== undefined) {
+            <span class="tag">{{ r.activo ? "Activo" : "Inactivo" }}</span>
+          }
+          @if (admin && fields[tab]) {
+            <button (click)="start(r)">Editar</button
+            ><button class="danger" (click)="change(r, true)">Retirar</button>
+          }
+        </div>
+      } @empty {
+        <p>Sin resultados</p>
+      }
+    </div>
+  }
+  @if (edit; as f) {
+    <div [class.overlay]="!inline">
+      <form
+        ngNativeValidate
+        class="card"
+        [class.modal]="!inline"
+        (ngSubmit)="submit()"
+        (input)="dirty = true"
+      >
+        <h2>
+          {{
+            tab === "specialties"
+              ? f.id
+                ? "Editar especialidad"
+                : "Nueva especialidad"
+              : labels[tab]
+          }}
+        </h2>
+        <fieldset
+          [disabled]="tab === 'settings' && !admin"
+          [class.grid2]="tab !== 'specialties'"
+        >
+          @for (k of fields[tab].split(" "); track k) {
+            <label
+              >{{
+                tab === "specialties"
+                  ? "Nombre de la especialidad"
+                  : titles[k] || (k | titlecase)
+              }}
+              @if (k === "contenido") {
+                <textarea
+                  [name]="k"
+                  rows="7"
+                  required
+                  [(ngModel)]="f[k]"
+                ></textarea>
+              } @else {
+                <input
+                  [attr.name]="k"
+                  [attr.maxlength]="tab === 'specialties' ? 250 : null"
+                  [type]="types[k] || 'text'"
+                  [name]="k"
+                  [required]="
+                    !['activo', 'direccion', 'telefono'].includes(k) &&
+                    k !== 'email'
+                  "
+                  [attr.step]="types[k] === 'number' ? 0.01 : null"
+                  [attr.pattern]="k === 'ruc' ? '[0-9]{10}001' : null"
+                  [(ngModel)]="f[k]"
+                />
+              }
+            </label>
+          }
+        </fieldset>
+        <footer>
+          @if (!inline) {
+            <button type="button" (click)="edit = undefined; dirty = false">
+              Cancelar
+            </button>
+          }
+          @if (admin || tab !== "settings") {
+            <button class="main" [disabled]="busy()">Guardar</button>
+          }
+        </footer>
+      </form>
+    </div>
+  }
+}

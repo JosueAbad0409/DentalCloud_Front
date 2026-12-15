@@ -1,0 +1,86 @@
+@if (open) {
+  <div class="shade" (click)="open = false"></div>
+}
+<aside [class.show]="open" (click)="open = false">
+  <a class="brand" routerLink="/dashboard"
+    ><img src="mark.svg" alt="" />DentalCloud</a
+  >
+  <a class="btn main" routerLink="/agenda" [queryParams]="{ nueva: 1 }"
+    ><lucide-icon name="plus" />Agendar cita</a
+  >
+  <small>MENÚ PRINCIPAL</small>
+  @for (n of nav; track n.ruta) {
+    <a class="nav" [routerLink]="'/' + n.ruta" routerLinkActive="selected"
+      ><lucide-icon [name]="n.icono" />{{ n.titulo }}</a
+    >
+  }
+  <div class="spacer"></div>
+  @if (pending() && !docs.length) {
+    <dc-skeleton tipo="equipo" [filas]="2" />
+  } @else if (docs.length) {
+    <small>ODONTÓLOGOS</small>
+    @for (d of docs; track d.id) {
+      @if (d.activo) {
+        <div class="row doc">
+          <i [style.background]="d.color"></i>
+          <div>
+            {{ d.nombre }}<small>{{ d.especialidad }}</small>
+          </div>
+        </div>
+      }
+    }
+  }
+  <div class="row account">
+    <span class="avatar">{{ auth.user()?.nombre?.charAt(0) }}</span>
+    <div>
+      {{ auth.user()?.nombre }}<small>{{ user.rol | titlecase }}</small>
+    </div>
+    <button aria-label="Cerrar sesión" (click)="logout()">
+      <lucide-icon name="log-out" />
+    </button>
+  </div>
+</aside>
+<main>
+  <header>
+    <button class="mobile" aria-label="Menú" (click)="open = true">
+      <lucide-icon name="menu" />
+    </button>
+    <h2>{{ title }}</h2>
+    <patient-search [navigate]="true" /><a
+      class="btn"
+      routerLink="/pacientes"
+      [queryParams]="{ nuevo: 1 }"
+      ><lucide-icon name="user-plus" />Paciente</a
+    >
+    <button class="relative" aria-label="Notificaciones" (click)="bell = !bell">
+      <lucide-icon name="bell" />
+      @if (alerts.citas?.length || alerts.facturas?.length) {
+        <i class="dot"></i>
+      }
+    </button>
+    @if (bell) {
+      <div class="dropdown notices" (click)="bell = false">
+        <h3>Notificaciones</h3>
+        @for (c of alerts.citas; track c.id) {
+          <button
+            routerLink="/agenda"
+            [queryParams]="{ fecha: date(c.inicia_el).slice(0, 10) }"
+          >
+            Por confirmar · {{ c.inicia_el | date: "dd/MM HH:mm" : "-0500" }}
+          </button>
+        }
+        @for (f of alerts.facturas; track f.id) {
+          <button routerLink="/caja" [queryParams]="{ factura: f.id }">
+            {{ f.numero_factura }} · {{ money(f.saldo) }} pendientes
+          </button>
+        }
+        @if (pending()) {
+          <dc-skeleton tipo="busqueda" [filas]="2" />
+        } @else if (!alerts.citas?.length && !alerts.facturas?.length) {
+          <p>Todo al día</p>
+        }
+      </div>
+    }
+  </header>
+  <section class="canvas"><router-outlet /></section>
+</main>

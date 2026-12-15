@@ -1,0 +1,152 @@
+@if (ready && !available) {
+  <p class="card">
+    No hay odontólogos disponibles.
+    {{
+      admin
+        ? "En Configuración → Usuarios crea o vincula una cuenta de odontólogo."
+        : "Solicita al administrador que active una cuenta de odontólogo."
+    }}
+  </p>
+}
+<div class="toolbar">
+  <div class="tabs">
+    @for (t of ["Día", "Semana"]; track t) {
+      <button [class.on]="week === !!$index" (click)="week = !!$index; load()">
+        {{ t }}
+      </button>
+    }
+  </div>
+  <select [(ngModel)]="doc">
+    <option value="">Todos los odontólogos</option>
+    @for (d of docs; track d.id) {
+      <option [value]="d.id">{{ d.nombre }} · {{ d.especialidad }}</option>
+    }
+  </select>
+  <button class="main ml-auto" [disabled]="!available" (click)="open()">
+    + Agendar cita
+  </button>
+</div>
+<div class="card">
+  <label class="row"
+    ><input type="checkbox" [(ngModel)]="all" />Mostrar canceladas</label
+  >
+  <div class="toolbar">
+    <button aria-label="Anterior" (click)="load(-1)">‹</button
+    ><input type="date" [(ngModel)]="day" (change)="load()" /><button
+      aria-label="Siguiente"
+      (click)="load(1)"
+    >
+      ›</button
+    ><button (click)="day = today; load()">Hoy</button>
+  </div>
+  @if (pending()) {
+    <dc-skeleton tipo="agenda" />
+  } @else {
+    @for (d of days; track d) {
+      <div class="row strip">
+        <b>{{
+          d | date: "EEEE, d MMMM" : "UTC" : "es-EC" | titlecase
+        }}</b><button
+          class="ml-auto"
+          [disabled]="!available"
+          (click)="open(undefined, d)"
+        >
+          + Cita
+        </button>
+      </div>
+      @for (c of rows(d); track c.id) {
+        <div class="item">
+          <b
+            >{{ date(c.inicia_el).slice(11)
+            }}<small>{{ c.duracion_minutos }} min</small></b
+          >
+          <div class="grow">
+            <a [routerLink]="['/pacientes', c.paciente_id]">{{
+              c.paciente
+            }}</a><small>{{ c.doctor }} · {{ c.motivo }}</small>
+          </div>
+          <span class="tag">{{ c.estado }}</span>
+          @if (
+            clinic &&
+            !["Cancelada", "Atendida", "No asistió"].includes(c.estado)
+          ) {
+            <button (click)="consult(c.paciente_id, c)">
+              Iniciar consulta
+            </button>
+          }
+          @if (c.estado !== "Atendida") {
+            <button (click)="open(c)">Editar</button
+            ><button aria-label="Cancelar cita" (click)="remove(c)">
+              <lucide-icon name="trash-2" />
+            </button>
+          }
+        </div>
+      } @empty {
+        <p>Sin citas programadas.</p>
+      }
+    }
+  }
+</div>
+@if (edit; as c) {
+  <div class="overlay">
+    <form
+      class="card modal"
+      ngNativeValidate
+      (ngSubmit)="submit(c)"
+      (input)="dirty = true"
+    >
+      <h2>{{ c.id ? "Editar" : "Agendar" }} cita</h2>
+      <p>{{ c.paciente || "Selecciona un paciente" }}</p>
+      <patient-search
+        (pick)="
+          c.paciente_id = $event.id;
+          c.paciente = $event.nombres + ' ' + $event.apellidos
+        "
+      />
+      <div class="grid2">
+        <label
+          >Odontólogo<select required name="doctor" [(ngModel)]="c.doctor_id">
+            <option value="">Seleccionar</option>
+            @for (d of docs; track d.id) {
+              @if (d.activo) {
+                <option [value]="d.id">
+                  {{ d.nombre }} · {{ d.especialidad }}
+                </option>
+              }
+            }
+          </select></label
+        >
+        <label
+          >Fecha y hora · Ecuador<input
+            required
+            name="time"
+            type="datetime-local"
+            [(ngModel)]="c.time"
+        /></label>
+        <label
+          >Duración<select name="duration" [(ngModel)]="c.duracion_minutos">
+            @for (n of [15, 30, 45, 60, 90]; track n) {
+              <option [ngValue]="n">{{ n }} min</option>
+            }
+          </select></label
+        >
+        <label
+          >Estado<select name="status" [(ngModel)]="c.estado">
+            @for (n of states; track n) {
+              <option>{{ n }}</option>
+            }
+          </select></label
+        >
+      </div>
+      <label
+        >Motivo<input required name="motivo" [(ngModel)]="c.motivo" /></label
+      ><label
+        >Notas internas<textarea name="notes" [(ngModel)]="c.notas"></textarea>
+      </label>
+      <footer>
+        <button type="button" (click)="close()">Cancelar</button
+        ><button class="main" [disabled]="busy()">Guardar cita</button>
+      </footer>
+    </form>
+  </div>
+}

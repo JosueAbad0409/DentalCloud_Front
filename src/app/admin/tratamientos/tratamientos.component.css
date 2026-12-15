@@ -1,0 +1,6 @@
+:host {
+  display: block;
+}
+.mono {
+  color: var(--teal);
+}

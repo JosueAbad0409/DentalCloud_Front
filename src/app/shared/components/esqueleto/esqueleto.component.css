@@ -1,0 +1,126 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+i {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(105deg, #e4ebef 25%, #f6fafb 43%, #e4ebef 61%);
+  background-size: 250% 100%;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+@keyframes pulse {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -70% 0;
+  }
+}
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+  border-bottom: 1px solid #edf2f4;
+}
+.lines {
+  flex: 1;
+}
+.sub {
+  width: 34%;
+  margin-top: 9px;
+  height: 9px;
+}
+.short {
+  width: 42%;
+}
+.dot {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+.end {
+  width: 15%;
+  height: 27px;
+}
+.metrics,
+.fields,
+.arch {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 10px 0;
+}
+.fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.field {
+  height: 42px;
+  margin-top: 10px;
+}
+.block {
+  border: 1px solid #e5edf1;
+  border-radius: 14px;
+  background: white;
+  padding: 20px;
+}
+.number {
+  margin-top: 18px;
+  height: 26px;
+  width: 65%;
+}
+.arch {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 5px;
+}
+.arch i {
+  height: clamp(25px, 6vw, 68px);
+  border-radius: 40%;
+}
+[data-tipo="agenda"] .dot {
+  width: 60px;
+  height: 20px;
+  border-radius: 6px;
+}
+[data-tipo="busqueda"] .entry,
+[data-tipo="equipo"] .entry {
+  min-height: 48px;
+  gap: 10px;
+  padding: 5px;
+}
+[data-tipo="busqueda"] .end,
+[data-tipo="equipo"] .end {
+  display: none;
+}
+[data-tipo="equipo"] i {
+  opacity: 0.22;
+}
+@media (max-width: 680px) {
+  .metrics {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .fields {
+    grid-template-columns: 1fr;
+  }
+  .block {
+    padding: 14px;
+  }
+  .entry {
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  i {
+    animation: none;
+  }
+}

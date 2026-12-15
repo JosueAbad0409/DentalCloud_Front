@@ -1,0 +1,14 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+#printable-receipt {
+  font-variant-numeric: tabular-nums;
+}
+@media print {
+  #printable-receipt {
+    padding: 0;
+    color: black;
+  }
+}

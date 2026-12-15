@@ -1,0 +1,26 @@
+.progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  z-index: 120;
+  background: linear-gradient(90deg, #14b8a625, #14b8a6, #14b8a625);
+  animation: spin 1s infinite linear;
+}
+@keyframes spin {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+.restoring {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: 100dvh;
+  font-weight: 600;
+}

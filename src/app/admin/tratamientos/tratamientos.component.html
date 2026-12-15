@@ -1,0 +1,93 @@
+<div class="card">
+  <div class="toolbar">
+    <input
+      class="grow"
+      placeholder="Código o tratamiento"
+      [(ngModel)]="q"
+    /><select [(ngModel)]="filter">
+      <option value="">Todas las categorías</option>
+      @for (c of categories; track c.id) {
+        <option [value]="c.id">{{ c.nombre }}</option>
+      }
+    </select>
+    @if (admin) {
+      <button class="main" (click)="edit = { activo: true }">+ Agregar</button>
+    }
+  </div>
+  @if (pending()) {
+    <dc-skeleton tipo="lista" />
+  } @else {
+    @for (r of list; track r.id) {
+      <div class="item">
+        <div class="grow">
+          <b>{{ r.codigo }} · {{ r.nombre }}</b
+          ><small>{{ category(r) }}</small>
+        </div>
+        <b class="mono">{{ money(r.precio) }}</b><span class="tag">{{
+          r.activo ? "Activo" : "Inactivo"
+        }}</span>
+        @if (admin) {
+          <button (click)="change(r)">
+            {{ r.activo ? "Desactivar" : "Activar" }}</button><button
+            (click)="start(r)"
+          >
+            Editar</button
+          ><button class="danger" (click)="change(r, true)">Retirar</button>
+        }
+      </div>
+    } @empty {
+      <p>Sin resultados</p>
+    }
+  }
+</div>
+@if (edit; as f) {
+  <div class="overlay">
+    <form
+      class="card modal"
+      ngNativeValidate
+      (ngSubmit)="submit()"
+      (input)="dirty = true"
+    >
+      <h2>{{ f.id ? "Editar" : "Nuevo" }} tratamiento</h2>
+      <div class="grid2">
+        <label
+          >Código<input name="codigo" required [(ngModel)]="f.codigo" /></label
+        ><label
+          >Nombre<input name="nombre" required [(ngModel)]="f.nombre"
+        /></label>
+        <label
+          >Categoría<select
+            name="categoria_id"
+            required
+            [(ngModel)]="f.categoria_id"
+          >
+            @for (c of categories; track c.id) {
+              <option [value]="c.id">{{ c.nombre }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Precio en USD<input
+            name="precio"
+            type="number"
+            min="0"
+            step="0.01"
+            required
+            [(ngModel)]="f.precio"
+        /></label>
+      </div>
+      <label class="row"
+        ><input
+          type="checkbox"
+          name="activo"
+          [(ngModel)]="f.activo"
+        />Activo</label
+      >
+      <footer>
+        <button type="button" (click)="edit = undefined; dirty = false">
+          Cancelar</button
+        ><button class="main" [disabled]="busy()">Guardar</button>
+      </footer>
+    </form>
+  </div>
+}

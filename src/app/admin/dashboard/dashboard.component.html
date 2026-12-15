@@ -1,0 +1,178 @@
+<div class="hero">
+  <div class="heroart"></div>
+  <div class="relative">
+    <small>{{
+      today | date: "EEEE d MMMM y" : "UTC" : "es-EC" | titlecase
+    }}</small>
+    <h1>Hola, {{ user.nombre.split(" ")[0] }}</h1>
+    <div class="row">
+      <a class="btn main" routerLink="/agenda" [queryParams]="{ nueva: 1 }"
+        ><lucide-icon name="calendar-plus" />Agendar cita</a
+      >
+      <a class="btn" routerLink="/pacientes" [queryParams]="{ nuevo: 1 }"
+        ><lucide-icon name="user-plus" />Nuevo paciente</a
+      >
+      @if (clinic) {
+        <button (click)="consult()">
+          <lucide-icon name="clipboard-plus" />Nueva consulta
+        </button>
+      }
+      @if (billing) {
+        <a class="btn" routerLink="/caja"
+          ><lucide-icon name="hand-coins" />Cobrar</a
+        >
+      }
+    </div>
+  </div>
+</div>
+@if (pending()) {
+  <dc-skeleton tipo="resumen" />
+} @else {
+  @if (data.kpis) {
+    <div class="stats">
+      <div class="card">
+        <lucide-icon name="calendar-days" />Citas de hoy<strong>{{
+          data.kpis[0].citas
+        }}</strong
+        ><small
+          >{{ count("Confirmada") }} confirmadas ·
+          {{ count("En Sala de Espera") }} en espera</small
+        >
+      </div>
+      <div class="card">
+        <lucide-icon name="user-round-check" />Pacientes atendidos<strong>{{
+          served
+        }}</strong
+        ><small>{{ data.kpis[0].consultas }} consultas hoy</small>
+      </div>
+      @if (billing) {
+        <div class="card">
+          <lucide-icon name="trending-up" />Ingresos<strong>{{
+            money(data.kpis[period].ingresos)
+          }}</strong>
+          <div class="period">
+            @for (p of ["Día", "Semana", "Mes", "Año"]; track p) {
+              <button [class.on]="period === $index" (click)="period = $index">
+                {{ p }}
+              </button>
+            }
+          </div>
+        </div>
+        <div class="card">
+          <lucide-icon name="wallet" />Por cobrar<strong>{{
+            money(data.saldo)
+          }}</strong
+          ><small>{{ debts }} pacientes con saldo</small>
+        </div>
+      }
+    </div>
+    <div class="columns">
+      <div class="stack">
+        <div class="card">
+          <div class="row">
+            <h2>Agenda de hoy</h2>
+            <a class="link ml-auto" routerLink="/agenda">Ver agenda →</a>
+          </div>
+          @for (c of visits; track c.id) {
+            <div class="item">
+              <div>
+                <b class="mono">{{ date(c.inicia_el).slice(11) }}</b><small
+                  >{{ c.duracion_minutos }} min</small
+                >
+              </div>
+              <div class="grow">
+                <a [routerLink]="['/pacientes', c.paciente_id]">{{
+                  c.paciente
+                }}</a><small>{{ c.motivo }} · {{ c.doctor }}</small>
+              </div>
+              <span class="tag" [class.wait]="c.estado === 'Agendada'">{{
+                c.estado
+              }}</span>
+              @if (
+                clinic &&
+                !["Cancelada", "Atendida", "No asistió"].includes(c.estado)
+              ) {
+                <button
+                  aria-label="Iniciar consulta"
+                  (click)="consult(c.paciente_id, c)"
+                >
+                  <lucide-icon name="arrow-right" />
+                </button>
+              }
+            </div>
+          } @empty {
+            <p>Sin citas para hoy. <a routerLink="/agenda">Abrir agenda</a></p>
+          }
+        </div>
+        @if (data.ingresos) {
+          <div class="card">
+            <h2>Ingresos mensuales</h2>
+            <div class="bars">
+              @for (r of data.ingresos; track r.mes) {
+                <div>
+                  <small>{{ money(r.total) }}</small><i
+                    [style.height.px]="3 + ratio(r)"
+                  ></i
+                  >{{ r.mes + "-01" | date: "MMM" : "UTC" : "es-EC" }}
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h2>Recordatorios</h2>
+          <a class="item" routerLink="/agenda"
+            ><lucide-icon name="clock" />{{ alert.citas?.length || 0 }} citas
+            por confirmar</a
+          >
+          @for (f of alert.facturas?.slice(0, 3); track f.id) {
+            <a class="item" routerLink="/caja" [queryParams]="{ factura: f.id }"
+              >{{ f.numero_factura
+              }}<b class="ml-auto">{{ money(f.saldo) }}</b></a
+            >
+          }
+          @for (p of data.cumpleanos; track p.id) {
+            <a class="item" [routerLink]="['/pacientes', p.id]"
+              >Cumpleaños · {{ p.nombres }} {{ p.apellidos }} · {{ p.fecha }}</a
+            >
+          }
+        </div>
+        @if (data.topTratamientos?.length) {
+          <div class="card">
+            <h2>Tratamientos frecuentes</h2>
+            @for (t of data.topTratamientos.slice(0, 5); track t.descripcion) {
+              <p>{{ t.descripcion }} · {{ t.cantidad }}</p>
+              <div class="bar">
+                <i
+                  [style.width.%]="
+                    (100 * t.cantidad) / data.topTratamientos[0].cantidad
+                  "
+                ></i>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+    <div class="tiles">
+      @for (n of nav.slice(1); track n.ruta) {
+        <a class="card row" [routerLink]="'/' + n.ruta"
+          ><lucide-icon [name]="n.icono" />{{ n.titulo }}
+          {{
+            n.ruta === "pacientes"
+              ? patients
+              : n.ruta === "tratamientos"
+                ? treatments
+                : ""
+          }}<lucide-icon class="ml-auto" name="arrow-up-right"
+        /></a>
+      }
+    </div>
+  } @else {
+    <button (click)="load()" [disabled]="a.loading()">
+      Actualizar resumen
+    </button>
+  }
+}

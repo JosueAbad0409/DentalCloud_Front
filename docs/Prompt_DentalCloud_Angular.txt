@@ -1,0 +1,283 @@
+Actúa como Arquitecto Frontend Senior y Diseñador UI/UX especialista en software clínico. Construye el frontend completo, 100% funcional e interactivo de **DentalCloud** (Ficha Dental y Gestión de Clínica Odontológica), adaptado al contexto de **Ecuador** (idioma español, moneda USD, validación de Cédula/RUC, teléfonos `+593`, IVA `15%`) y preparado para consumir la API REST `/api/v1` (JWT + multipart para archivos).
+
+Todo el código debe estar completo, modularizado por pantallas/funcionalidades y listo para ejecutar, sin placeholders ni `TODO`.
+
+---
+
+## 0. Contrato y alcance del proyecto Angular
+
+Crea el proyecto independiente dentalcloud-front con Angular CLI. Trabaja directamente sobre los archivos y ejecuta las pruebas. Entrega la aplicación completa, además del diseño. Mantén intacto el backend Java Spring Boot y sus migraciones.
+
+- Base de producción https://dentalcloud-di80.onrender.com/api/v1. Documentación https://dentalcloud-di80.onrender.com/api/docs y contrato https://dentalcloud-di80.onrender.com/openapi.json. Si recibes openapi.json adjunto, úsalo como referencia local. Repositorio de consulta https://github.com/JosueAbad0409/DentalCloud
+- Antes de programar, contrasta rutas, DTO, validaciones, formatos de respuesta y permisos con el backend. Usa el contrato desplegado si difiere de la copia. Evita duplicar /api/v1. Si una función carece de soporte, identifica la dependencia concreta en el README y evita presentar resultados ficticios. No inventes endpoints, usuarios, montos, plantillas ni respuestas exitosas.
+- Usa español es-EC, zona America/Guayaquil y USD. Conserva las fechas civiles sin desplazarlas por UTC. El IVA de 15% es la referencia del diseño. Para cobros e impresiones prevalecen la configuración de la clínica y los importes devueltos por la API. Conserva los importes históricos. Usa centavos o aritmética decimal, acepta decimales serializados como texto. No atribuyas al recibo autorización del SRI.
+- Obtén usuarios y datos únicamente a través de Spring Boot. Ninguna conexión directa a Supabase. Nunca incluyas contraseñas, secretos JWT, claves de almacenamiento ni credenciales de base de datos en Angular.
+
+## 1. IDENTIDAD VISUAL, DISEÑO Y UX (NO GENÉRICO)
+- **Paleta de Colores:**
+  - **Sidebar oscuro:** Azul marino/petróleo (`#0F2A3D`) con borde sutil (`#163B54`), perfil al pie (`#0C2333`) y acento turquesa (`#14B8A6`) para el ítem activo y botones principales.
+  - **Canvas y Superficies:** Fondo general claro cálido (`#F6F8F9`), tarjetas blancas (`#FFFFFF`) con `rounded-2xl` (radio 16px), borde fino (`1px solid #E2E8F0`) y sombra suave (`shadow-xs`). Evitar tarjetas anidadas dentro de tarjetas; separar con aire y líneas divisorias sutiles.
+  - **Semántica clínica:** Turquesa/Esmeralda para confirmaciones y cobros; Ámbar para alertas pendientes o espera; **Rojo/Coral (`rose-600`)** exclusivamente para alertas críticas (alergias del paciente en cabecera, choques de horario, saldos vencidos, anulaciones).
+- **Tipografía:**
+  - `Plus Jakarta Sans` para títulos, navegación y texto clínico.
+  - `JetBrains Mono` con `font-variant-numeric: tabular-nums` para montos en USD, cédulas, RUC, números de expediente/factura, horas de citas y numeración dental FDI.
+- **Iconografía y Controles:**
+  - Iconos SVG limpios (`Lucide`), **cero emojis** en la interfaz.
+  - Sin badges/pills decorativos innecesarios: los metadatos usan separadores tipográficos limpios (`·`).
+  - Estados vacíos amigables con icono y CTA directo, modales de confirmación para toda acción destructiva (eliminar/anular/limpiar) y **sistema de Toasts** (éxito, error, advertencia, info).
+- **Responsive e Impresión:**
+  - Sidebar fijo en desktop (`256px`) y colapsable tipo drawer en móvil. Tablas con `overflow-x-auto`.
+  - Hoja de estilos `@media print` dedicada (`#printable-receipt`) para imprimir recibos/facturas ocultando el menú y botones.
+
+---
+
+## 2. STACK FRONTEND Y CAPA DE DATOS
+- **Framework:** Angular 18 o superior en una versión estable con soporte, TypeScript estricto, componentes standalone, Signals, computed, @if, @for y @switch + **Tailwind CSS**.
+- **Capa de Servicios Desacoplada:**
+  - Cliente HTTP centralizado (`/api/v1`) con interceptor para adjuntar `Authorization: Bearer <token>`, manejo automático de refresh token y captura de errores HTTP (`401`, `403`, `409` choques/duplicados, `422` validaciones).
+  - Manejo de carga de archivos vía `FormData` (`multipart/form-data`) y descarga/vista previa por blob/URL autenticada.
+
+---
+
+## 3. PANTALLAS Y REQUISITOS FUNCIONALES EXACTOS
+
+### 3.1 Inicio de Sesión y Recuperación de Contraseña (`/login`)
+- Tarjeta centrada sobre fondo `#F6F8F9` con isotipo clínico, título **DentalCloud** y subtítulo `Ecuador · IVA 15% · Odontograma FDI`.
+- Campos: Correo electrónico y contraseña con botón **mostrar/ocultar contraseña**, validación de campos vacíos, errores claros de credenciales y botón `Ingresar al Sistema` (con estado loading).
+- Enlace `¿Olvidaste tu contraseña?` que abre modal en **3 pasos**:
+  - Paso 1: Ingresar correo → envía solicitud al backend (`POST /auth/forgot-password`).
+  - Paso 2: Ingresar código numérico de 6 dígitos (`POST /auth/verify-reset-code`).
+  - Paso 3: Nueva contraseña (mín. 12 caracteres y máx. 72 bytes UTF-8) + confirmación (`POST /auth/reset-password`) → confirmación y regreso al login.
+- **Guard de Rutas:** Sin sesión autenticada no se puede acceder a ninguna pantalla interna.
+
+### 3.2 Layout Principal, Sidebar y Barra Superior
+- **Sidebar izquierdo (`#0F2A3D`):**
+  - Marca DentalCloud + botón destacado `+ Agendar Cita`.
+  - Navegación: `Dashboard`, `Agenda de Citas`, `Pacientes`, `Catálogo Tratamientos`, `Facturación y Caja`, `Reportes e Informes`, `Configuración` (con estado activo resaltado en turquesa).
+  - Bloque informativo de especialistas activos según API (solo indicar que están en turno cuando haya datos que lo confirmen).
+  - Pie con avatar/inicial del usuario, nombre y botón `Cerrar sesión`.
+- **Header superior (`sticky`):**
+  - Botón hamburguesa en móvil + título contextual de la pantalla actual.
+  - **Buscador global de pacientes en vivo:** busca por nombre, apellido, cédula, teléfono o expediente y abre un dropdown con resultados clicables directo a la ficha del paciente.
+  - Botón rápido `+ Paciente` y **campana de notificaciones** con indicador y popover de: citas sin confirmar (`Agendada`) y facturas con saldo pendiente.
+
+### 3.3 Dashboard (Pantalla Inicial tras Login)
+1. **Banner de bienvenida (`#0F2A3D` degradado)** con 4 accesos rápidos: `Nuevo Paciente`, `Agendar Cita`, `Nueva Consulta`, `Cobrar`.
+2. **4 KPIs principales:**
+   - `Citas Programadas Hoy` (con desglose confirmadas / en espera).
+   - `Pacientes Atendidos` (hoy).
+   - `Ingresos` con selector segmentado interactivo **`Día | Semana | Mes | Año`**.
+   - `Saldo por Cobrar` (total en USD + cantidad de pacientes con deuda).
+3. **Tarjetas de acceso a los 6 módulos principales** con icono, título, descripción corta y contador en vivo (ej. `5 citas hoy`, `8 registrados`, `12 procedimientos`).
+4. **Lista "Agenda de Hoy":** hora + duración, paciente, estado con color semántico, motivo, doctor, botón `Iniciar consulta` y `Ver ficha`.
+5. **Panel "Alertas y Recordatorios":** top pacientes con saldo pendiente, citas por confirmar y cumpleaños de la semana.
+6. **Gráficos:**
+   - Gráfico de barras de ingresos de los últimos 6 meses (`$ USD`).
+   - Barras horizontales de tratamientos más realizados.
+
+### 3.4 Agenda de Citas
+- Controles superiores: Selector **`Lista del Día | Semanal`** (Lunes a Sábado), filtro por odontólogo, navegación de fecha (`<` fecha `>`) + botón `Hoy`, y botón `+ Agendar Nueva Cita`.
+- **Modal Agendar / Editar Cita:**
+  - Paciente * (select con buscador).
+  - Odontólogo responsable elegido del directorio activo.
+  - Fecha (`YYYY-MM-DD`), Hora inicio (`HH:mm`), Duración (`15`, `30`, `45`, `60`, `90` min).
+  - Motivo de consulta *, Estado (`Agendada`, `Confirmada`, `En Sala de Espera`, `Atendida`, `Cancelada`), Notas internas.
+  - Mostrar alerta visual clara cuando el backend devuelva `409 Conflict` por **choque de horario** del mismo doctor.
+- Acciones por cita: `Iniciar consulta` (navega a Nueva Consulta precargando paciente y `citaId`), `Editar` y `Eliminar` (modal de confirmación).
+
+### 3.5 Pacientes (Listado + Formulario en 3 Secciones)
+- **Listado:** Búsqueda instantánea (nombre, cédula, teléfono, expediente), filtro segmentado (`Todos | Activo | Inactivo`), paginación (8 por página) y tabla con: Expediente, Paciente/Ocupación, Cédula/Edad/Sexo, Contacto, **Alergias clínicas en badge rojo**, Saldo en USD, Estado y acciones (`Ver ficha`, `Editar`, `Eliminar` con confirmación).
+- **Modal Nuevo / Editar Paciente en 3 pestañas/pasos:**
+  1. **Datos Personales:** Nombres *, Apellidos *, Cédula / Identificación * (validación en cliente del algoritmo **Módulo 10 de Ecuador**), Fecha de Nacimiento (muestra `Edad: X años` calculada al instante), Sexo, Teléfono * (`+593`), Correo, Estado (`Activo` / `Inactivo`), Ocupación, Dirección. Número de expediente (`EXP-YYYY-XXXX`) generado automáticamente.
+  2. **Contacto de Emergencia:** Primer Nombre, Segundo Nombre, Primer Apellido, Segundo Apellido, Teléfono, Parentesco.
+  3. **Anamnesis y Salud:** 6 casillas (`Embarazo en curso`, `Cardiopatías / Hipertensión`, `Toma anticoagulantes`, `Trastorno coagulación`, `Hepatitis B / C`, `Hábito de fumar`), caja destacada en rojo para **Alergias a Medicamentos y Materiales**, Enfermedades Sistémicas, Medicamentos Actuales y Observaciones Generales.
+
+### 3.6 Ficha del Paciente (Cabecera Fija + 7 Pestañas)
+- **Cabecera Fija:** Avatar con iniciales, Nombre completo, N° Expediente, Cédula, Edad, Sexo, Teléfono, **alerta roja prominente si tiene alergias**, Saldo pendiente total, botón `Editar Datos` y botón `+ Nueva Consulta`.
+- **7 Pestañas:**
+  1. **Historial Clínico:** Línea de tiempo cronológica con fecha, procedimiento, costo, dientes, odontólogo, diagnóstico CIE-10 y notas. Botón `Registrar Evento Clínico` (modal) y eliminar evento.
+  2. **Odontograma FDI:** Componente odontograma interactivo del paciente (ver 3.7).
+  3. **Datos y Anamnesis:** Tarjeta de información personal + contacto de emergencia y tarjeta semáforo de factores de riesgo médicos.
+  4. **Plan y Presupuesto:** Tabla de procedimientos planificados con pieza dental, costo, selector de estado en línea (`Pendiente` | `En proceso` | `Realizado`), total acumulado, botón `+ Agregar Procedimiento` y botón `Aprobar Presupuesto` (cambia todos los `Pendiente` a `En proceso`).
+  5. **Pagos y Estado de Cuenta:** Tabla de facturas del paciente (N°, fecha, método, total con IVA 15%, abonado, saldo, estado) y acceso a cobrar.
+  6. **Archivos:** Gestor documental (ver 3.8).
+  7. **Consentimientos:** Lista de consentimientos aceptados y modal `+ Nuevo Consentimiento` con selector de plantillas (`Extracción Quirúrgica`, `Implante Dental Osteointegrado`, `Endodoncia`, `Rehabilitación Protésica`, `General y Anestesia`), nombre del aceptante/representante, cédula y fecha.
+
+### 3.7 Odontograma Clínico (FDI) — Estructura Exacta
+Componente reutilizable dentro de la Ficha del Paciente y dentro de Nueva Consulta:
+- **Cabecera:** Título `Odontograma Clínico (FDI)` y subtítulo dinámico `Dentición Adulta (Permanente)` / `Dentición Infantil (Temporal / Decidua)`.
+- **Controles:** Switch segmentado **`Adulto | Infantil`**, botón `Limpiar` (con modal de confirmación) y botón `Guardar Odontograma` (crea una nueva versión fechada).
+- **Barra de resumen en tiempo real (4 contadores):** `Caries activas`, `Restauraciones` (resinas/sellantes), `Prótesis / Implantes` (coronas/implantes) y `Ausentes / Exodoncia`.
+- **Paleta "Herramienta de marcación"** (10 chips seleccionables con indicador visual activo):
+  `Sano / Limpiar`, `Caries activa`, `Obturación / Resina`, `Sellante de fosas`, `Fractura dental`, `Endodoncia`, `Corona / Prótesis`, `Implante osteointegrado`, `Extracción indicada`, `Diente ausente`.
+- **Grilla Dental FDI con línea central divisoria entre cuadrantes derecho e izquierdo:**
+  - *Adulto:* Fila 1 `Maxilar Superior (Vestibular)` (`18 17 16 15 14 13 12 11 | 21 22 23 24 25 26 27 28`) y Fila 2 `Mandíbula Inferior (Vestibular)` (`48 47 46 45 44 43 42 41 | 31 32 33 34 35 36 37 38`).
+  - *Infantil:* Fila 1 (`55 54 53 52 51 | 61 62 63 64 65`) y Fila 2 (`85 84 83 82 81 | 71 72 73 74 75`).
+- **Cada Diente (tarjeta vertical):**
+  - Número FDI arriba en fuente mono negrita.
+  - Diagrama SVG interactivo de **5 superficies clicables** (`vestibular`, `lingual`, `mesial`, `distal`, `oclusal`) que se colorean según la herramienta aplicada (y muestran `✕` superpuesta si es ausente o extracción).
+  - Botón central debajo del diente: muestra `+` si está sano, o etiqueta y color del hallazgo (`Caries`, `Resina`, `Sellante`, `Fractura`, `Endo`, `Corona`, `Implante`, `✕ Exod`, `✕ Ausente`).
+- **Convención Visual al pie:** Leyenda de colores y símbolos para todos los estados clínicos.
+
+### 3.8 Archivos del Paciente (Integrado con Endpoint Multipart)
+- Zona **Drag & Drop** + botón `Seleccionar Archivos` (selección múltiple, hasta 8 archivos por solicitud, respetando las validaciones de la API, validación de máx. **25 MB** por archivo).
+- Modal previo a subir para editar el nombre de cada archivo y elegir categoría (`Radiografía`, `Panorámica`, `PDF / Informe`, `Foto clínica`, `Examen de laboratorio`, `Consentimiento`, `Otro`).
+- Filtros por categoría con contadores.
+- Tarjetas en grilla con miniatura (si es imagen) o icono por MIME type, tamaño formateado, fecha y botones: `Previsualizar` (modal visor para imágenes y PDFs), `Descargar`, `Renombrar` (modal) y `Eliminar` (modal de confirmación).
+
+### 3.9 Nueva Consulta y Facturación Simultánea (2 Columnas)
+- Selector superior de paciente + barra resumen con cédula, edad, alerta roja de alergias y saldo actual.
+- **Columna Izquierda (Clínica):**
+  - Bloque **Diagnóstico y Evolución:** Odontólogo responsable *, Diente(s) FDI, Diagnóstico principal **CIE-10** (selector con búsqueda dinámica en GET /cie10), Notas clínicas del procedimiento.
+  - **Odontograma Clínico (FDI)** completo e interactivo.
+- **Columna Derecha (Facturación sticky, IVA 15% EC):**
+  - Selector de tratamiento del catálogo + campo opcional `Pieza Dental` + botón `+ Agregar`.
+  - Lista de ítems en carrito con edición de `Cantidad`, `Descuento %` y botón eliminar.
+  - Resumen financiero: `Subtotal`, `IVA 15% (Ecuador)`, `Total a Pagar`.
+  - Botón `Proceder al Pago` → **Modal Checkout**:
+    - Método de pago: `Efectivo` | `Tarjeta` (con selector de diferido: `Corriente`, `3 meses`, `6 meses`, `12 meses` mostrando la cuota mensual calculada) | `Transferencia`.
+    - Campo `Monto a Cobrar Hoy` con botón `Cobrar Total` (si el monto es menor al total, muestra alerta de **saldo pendiente** que quedará en cuenta).
+    - Notas / referencia bancaria o lote Datafast.
+    - Al confirmar (`POST /consultations`), muestra **Modal de Recibo Imprimible** (`#printable-receipt`) con datos de la clínica (RUC, dirección, teléfono), número de factura, desglose, IVA 15%, pagado/saldo y botón `Imprimir Recibo`.
+
+### 3.10 Catálogo de Tratamientos (CRUD)
+- Búsqueda por código/nombre/especialidad y filtro por las categorías devueltas por GET /treatment-categories.
+- Tabla con: Código, Nombre + Descripción, Especialidad, Duración (min), Arancel ($ USD), Toggle de estado (`Activo` / `Inactivo`) y acciones Editar / Eliminar.
+- Modal Crear / Editar procedimiento con todos sus campos y validaciones.
+
+### 3.11 Facturación y Caja
+- **Arqueo de Caja del Día (5 tarjetas):** `Total Cobrado Hoy`, `Efectivo`, `Tarjetas`, `Transferencias`, `Por Cobrar de Hoy`.
+- Buscador (N° factura, paciente, cédula) + filtros por Estado (`Todos | Cobrado | Pendiente | Anulado`) y Método de pago.
+- Tabla de facturas + acciones:
+  - `Ver detalle` (modal completo con botón Imprimir).
+  - `Registrar Abono` (para facturas `Pendiente` / `Parcial`, modal con monto y método).
+  - `Anular` (modal de confirmación con motivo de anulación).
+- Botón superior `Imprimir Cierre de Caja`.
+
+### 3.12 Reportes e Informes
+- 3 KPIs financieros globales: `Total Facturado`, `Total Efectivamente Cobrado`, `Cuentas por Cobrar`.
+- Tarjeta `Rendimiento y Producción por Especialista` (turnos y monto por doctor).
+- Tarjeta `Distribución de Citas por Estado` (barras porcentuales).
+- Botones reales de descarga: `Exportar Facturas (CSV)` y `Exportar Pacientes (CSV)`.
+
+### 3.13 Configuración
+- **Datos de la Clínica (Ecuador):** Razón Social, RUC (13 dígitos), IVA (`15%`), Teléfono, Correo, Dirección, Horario de atención.
+- Especialidades permite solo un nombre por registro. Usuarios administra la cuenta y el perfil del odontólogo, vincula perfiles anteriores y asigna una especialidad.
+- **Seguridad:** Formulario `Cambio de Contraseña` (contraseña actual, nueva, confirmación).
+
+### 3.14 Administración y auditoría
+Solo para admin, incorpora en Configuración la gestión de usuarios, creación y cambio de estado, consulta de auditoría y gestión de plantillas de consentimiento. Usa los roles existentes admin, doctor y recepcion. La cuenta de PostgreSQL dental_api jamás se utiliza para iniciar sesión en la interfaz.
+
+## 4. Implementación Angular y seguridad
+
+- Organiza src/app en core (auth, http, guards, configuración), shared (controles, directivas, pipes, diálogo, tabla, odontograma), layout y features por módulo. Separa HTML, TypeScript y estilos. Usa bootstrapApplication, provideRouter, loadComponent o loadChildren, provideHttpClient con interceptores funcionales, ChangeDetectionStrategy.OnPush y formularios reactivos tipados. Usa RxJS para HTTP y búsquedas con debounceTime, distinctUntilChanged y switchMap. Desuscribe con takeUntilDestroyed o async. No uses React, JSX ni Next.js.
+- Define rutas navegables /login, /dashboard, /agenda, /pacientes, /pacientes/:id, /consultas/nueva, /tratamientos, /facturacion, /reportes y /configuracion. Conserva la pestaña activa y los filtros que no contengan datos personales. Evita cédulas, nombres, diagnósticos y tokens en la URL del navegador. Protege cambios sin guardar.
+- Login con email y password. Mantén accessToken y refreshToken en memoria. Al recargar sin sesión, vuelve al login. Adjunta Bearer solo a la API configurada. Centraliza el refresh en una única solicitud simultánea, actualiza ambos tokens cuando roten y reintenta cada solicitud rechazada por 401 una sola vez. Excluye login, refresh y recuperación. Ante fallo de renovación o cierre, limpia los datos, cancela solicitudes pendientes y redirige al login. Nunca registres tokens ni datos clínicos en consola o analítica. No guardes expedientes ni credenciales en almacenamiento persistente.
+- Aplica los permisos por operación del anexo en guards, menús, pestañas, consultas y botones. Oculta a recepción los archivos y demás datos clínicos restringidos. Carga solo recursos autorizados. Respeta el 403 del servidor. Maneja también 400, 404, 409, 413, 422, 429, 5xx y desconexión. Conserva el formulario si falla. Un arranque lento del servidor debe mostrar progreso y una opción segura de reintento. No repitas automáticamente cobros o escrituras por timeout.
+- En recuperación usa email y code de seis dígitos como cadena, luego resetToken y newPassword. Tras cambiar la contraseña vuelve a autenticar. Ningún código de recuperación debe aparecer en el frontend salvo lo ingresado por el usuario.
+- En archivos repite la clave files en FormData. Usa los parámetros nombre, categoria y descripcion según el contrato. Envía por separado los archivos con metadatos diferentes. Deja que el navegador genere el límite multipart. Previsualiza solo JPEG, PNG, WebP o PDF autorizados, revoca las URL de objeto y ofrece descarga para el resto.
+- Implementa el odontograma como componente de dominio compartido con eventos tipados, navegación por teclado, selección táctil, deshacer cambios locales y versiones fechadas. Conserva caras mesial y distal orientadas por cuadrante. Marca ausencias en la pieza completa. Limpiar modifica el borrador local sin borrar versiones previas. Verifica guardar y recargar.
+- En consulta usa una sola operación POST /consultations para el flujo combinado según el DTO. Impide doble envío, muestra el comprobante solo tras éxito y actualiza agenda, expediente, caja y saldos. Los pagos registran operaciones del backend, sin capturar números de tarjeta ni CVV.
+- Prueba 360, 390, 768 y 1440 px. En móvil transforma tablas largas en filas apiladas con etiquetas y totales visibles. Si una grilla requiere desplazamiento lateral, confínalo a su contenedor con indicación visual. Ningún monto, acción ni columna debe quedar cortado. Los modales deben admitir scroll interno, foco accesible y teclado. Asegura contraste y estados identificables sin depender únicamente del color.
+
+## 5. Entrega y verificación
+
+Incluye package.json, lockfile, angular.json, configuración Tailwind, entornos, proxy local para /api si se requiere y README en español. Documenta versión Node compatible, npm ci, npm start, pruebas, build de producción y despliegue como Static Site de Render. Usa la carpeta real que contiene index.html y configura rewrite /* a /index.html para las rutas Angular. Documenta el origen exacto del frontend en CORS_ORIGINS de Spring Boot, sin comodín. Para localhost:4200 usa proxy de desarrollo o autoriza ese origen solo en desarrollo.
+
+Ejecuta build, pruebas unitarias de validación, dinero, permisos, refresh concurrente y odontograma, y pruebas de navegación móvil. Cubre login, cita en conflicto, alta de paciente, consulta, cobro parcial, abono, impresión, exportación y logout con datos sintéticos en un entorno de pruebas. No realices escrituras en producción. Usa mocks solo en pruebas. Indica qué se verificó y qué queda pendiente. Entrega el proyecto descargable sin node_modules, secretos o datos personales.
+
+## Anexo. Operaciones de Spring Boot agrupadas por permisos
+
+Rutas relativas a /api/v1 obtenidas de los controladores. Las autorizaciones del servidor y las restricciones por registro tienen prioridad.
+
+### ADMIN, DOCTOR
+
+- `GET /patients/{id}/files`
+- `POST /patients/{id}/files`
+- `GET /files/{id}/preview`
+- `GET /files/{id}/download`
+- `PATCH /files/{id}`
+- `DELETE /files/{id}`
+- `GET /patients/{id}/consents`
+- `POST /patients/{id}/consents`
+- `GET /consent-templates`
+- `GET /consent-templates/{id}`
+- `POST /consultations`
+- `GET /consultations/{id}`
+- `GET /patients/{id}/clinical-entries`
+- `POST /patients/{id}/clinical-entries`
+- `GET /patients/{id}/clinical-entries/{child}`
+- `PUT /patients/{id}/clinical-entries/{child}`
+- `DELETE /patients/{id}/clinical-entries/{child}`
+- `GET /patients/{id}/odontograms`
+- `POST /patients/{id}/odontograms`
+- `GET /patients/{id}/treatment-plans`
+- `POST /patients/{id}/treatment-plans`
+- `GET /patients/{id}/treatment-plans/{child}`
+- `PUT /patients/{id}/treatment-plans/{child}`
+- `DELETE /patients/{id}/treatment-plans/{child}`
+- `POST /patients/{id}/treatment-plans/{child}/approve`
+- `GET /cie10`
+
+### ADMIN
+
+- `GET /audit-logs`
+- `PUT /settings`
+- `PUT /settings/schedule`
+- `POST /consent-templates`
+- `PUT /consent-templates/{id}`
+- `DELETE /consent-templates/{id}`
+- GET y POST /specialties
+- PUT y DELETE /specialties/{id}
+- PUT /users/{id}
+- GET /users/unlinked-doctors
+- `POST /invoices/{id}/void`
+- `DELETE /patients/{id}`
+- `GET /reports/production`
+- `GET /reports/export/invoices.csv`
+- `GET /reports/export/patients.csv`
+- `POST /treatments`
+- `PUT /treatments/{id}`
+- `DELETE /treatments/{id}`
+- `PATCH /treatments/{id}/toggle`
+- `GET /users`
+- `POST /users`
+- `PATCH /users/{id}/status`
+
+### Acceso público
+
+- `POST /auth/login`
+- `POST /auth/refresh`
+- `POST /auth/forgot-password`
+- `POST /auth/verify-reset-code`
+- `POST /auth/reset-password`
+
+### ADMIN, DOCTOR, RECEPCION
+
+- `POST /auth/logout`
+- `GET /auth/me`
+- `PATCH /auth/change-password`
+- `GET /appointments`
+- `POST /appointments`
+- `PUT /appointments/{id}`
+- `DELETE /appointments/{id}`
+- `PATCH /appointments/{id}/status`
+- `GET /settings`
+- `GET /settings/schedule`
+- `GET /doctors`
+- `GET /patients`
+- `POST /patients`
+- `GET /patients/{id}`
+- `PUT /patients/{id}`
+- `GET /dashboard/summary`
+- `GET /notifications/summary`
+- `GET /treatment-categories`
+- `GET /treatments`
+
+### ADMIN, RECEPCION
+
+- `GET /invoices`
+- `POST /invoices`
+- `GET /invoices/{id}`
+- `POST /invoices/{id}/payments`
+- `GET /billing/cash-register`

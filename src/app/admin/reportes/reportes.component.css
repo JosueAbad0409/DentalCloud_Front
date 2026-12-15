@@ -1,0 +1,11 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.bar i {
+  transition: width 0.2s ease;
+}
+.item b {
+  white-space: nowrap;
+}

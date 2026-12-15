@@ -1,0 +1,38 @@
+@if (a.receipt(); as f) {
+  <div class="overlay">
+    <div id="printable-receipt" class="card modal">
+      <h2>{{ a.clinic().nombre }}</h2>
+      <p>
+        RUC {{ a.clinic().ruc }} · {{ a.clinic().telefono }}
+        {{ a.clinic().direccion }}
+      </p>
+      <h1>{{ f.numero_factura }}</h1>
+      <b>{{ f.paciente }}</b> ·
+      {{ f.fecha | date: "dd/MM/yyyy HH:mm" : "-0500" }} · {{ f.estado }}
+      @for (l of f.detalles; track l.id) {
+        <div class="item">
+          {{ l.cantidad }} × {{ l.descripcion }} ·
+          {{ money(l.precio_unitario) }} · Dcto. {{ l.porcentaje_descuento }}%
+          <b class="ml-auto">{{ money(l.total_linea) }}</b>
+        </div>
+      }
+      <p>
+        Subtotal {{ money(f.subtotal) }} · IVA {{ f.porcentaje_impuesto }}%
+        {{ money(f.impuesto) }}
+      </p>
+      <h2>Total {{ money(f.total) }}</h2>
+      @for (g of f.pagos; track g.id) {
+        <p>
+          {{ g.fecha | date: "dd/MM/yy" : "-0500" }} · {{ g.metodo }} ·
+          {{ money(g.monto) }} {{ g.referencia }}
+        </p>
+      }
+      <b>Pagado {{ money(f.monto_pagado) }} · Saldo {{ money(f.saldo) }}</b>
+      <p>{{ f.motivo_anulacion }}</p>
+      <footer>
+        <button (click)="a.receipt.set(null)">Cerrar</button
+        ><button class="main" (click)="print()">Imprimir recibo</button>
+      </footer>
+    </div>
+  </div>
+}

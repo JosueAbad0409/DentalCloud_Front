@@ -1,0 +1,42 @@
+div.swal2-container .dc-dialog,
+div.swal2-container .dc-success {
+  font-family: inherit;
+  color: var(--nav);
+  border-radius: 18px;
+  box-shadow: 0 20px 70px #102e4326;
+}
+div.swal2-container .dc-dialog {
+  width: min(92vw, 430px);
+  padding-bottom: 1.6rem;
+}
+div.swal2-container .swal2-title {
+  font-size: 1.36rem;
+  overflow-wrap: anywhere;
+}
+div.swal2-container .swal2-html-container {
+  font-size: 1rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+div.swal2-container .swal2-styled {
+  border-radius: 10px;
+  min-height: 42px;
+  font-weight: 650;
+}
+div.swal2-container input.swal2-input {
+  width: calc(100% - 4rem);
+  margin: 1rem 2rem 0;
+  font-size: 1rem;
+}
+div.swal2-container .dc-success .swal2-title {
+  font-size: 0.97rem;
+}
+div.swal2-container.swal2-top-end:has(.dc-success) {
+  top: 62px;
+}
+@media (prefers-reduced-motion: reduce) {
+  div.swal2-container * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

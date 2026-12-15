@@ -1,0 +1,166 @@
+<section class="card">
+  <h2>Usuarios de la clínica</h2>
+  <div class="toolbar">
+    <input
+      class="grow"
+      aria-label="Buscar usuarios"
+      placeholder="Nombre, correo, rol o especialidad"
+      [(ngModel)]="q"
+    />
+    <button class="main" [disabled]="!ready || busy()" (click)="start()">
+      + Nuevo usuario
+    </button>
+  </div>
+  @if (pending()) {
+    <dc-skeleton tipo="lista" />
+  } @else {
+    @for (r of list; track r.id) {
+      <div class="item">
+        <div class="grow">
+          <b>{{ r.nombre }}</b><small>{{ r.email }}</small
+          ><small
+            >{{ roles[r.rol] }}
+            @if (r.especialidad) {
+              · {{ r.especialidad }}
+            }
+          </small>
+        </div>
+        <span class="tag">{{ r.activo ? "Activo" : "Inactivo" }}</span>
+        <button [disabled]="busy()" (click)="start(r)">Editar</button>
+        @if (r.id !== user.id) {
+          <button [disabled]="busy()" (click)="change(r)">
+            {{ r.activo ? "Desactivar" : "Activar" }}
+          </button>
+        }
+      </div>
+    } @empty {
+      @if (ready) {
+        <p>Sin resultados</p>
+      }
+    }
+  }
+</section>
+@if (edit; as f) {
+  <div class="overlay">
+    <form
+      class="card modal"
+      ngNativeValidate
+      (ngSubmit)="submit(f)"
+      (input)="dirty = true"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="user-title"
+    >
+      <h2 id="user-title">{{ f.id ? "Editar usuario" : "Nuevo usuario" }}</h2>
+      <fieldset class="grid2" [disabled]="busy()">
+        <label
+          >Rol<select
+            name="rol"
+            [(ngModel)]="f.rol"
+            [disabled]="!!f.id"
+            required
+          >
+            <option value="recepcion">Recepción</option>
+            <option value="doctor">Odontólogo</option>
+            <option value="admin">Administrador</option>
+          </select></label
+        >
+        @if (f.rol === "doctor" && !f.id && previous.length) {
+          <label
+            >Perfil clínico<select
+              name="perfil"
+              [ngModel]="f.doctor_id"
+              (ngModelChange)="link($event)"
+            >
+              <option value="">Crear perfil nuevo</option>
+              @for (d of previous; track d.id) {
+                <option [value]="d.id">
+                  Vincular a {{ d.nombre }} {{ d.email }}
+                </option>
+              }
+            </select></label
+          >
+        }
+        <label
+          >Nombre completo<input
+            name="nombre"
+            required
+            maxlength="250"
+            [(ngModel)]="f.nombre"
+        /></label>
+        <label
+          >Correo electrónico<input
+            name="email"
+            type="email"
+            required
+            autocomplete="off"
+            maxlength="254"
+            [(ngModel)]="f.email"
+        /></label>
+        @if (!f.id) {
+          <label
+            >Contraseña inicial<input
+              type="password"
+              autocomplete="new-password"
+              name="password"
+              required
+              minlength="12"
+              maxlength="72"
+              placeholder="Mínimo 12 caracteres"
+              [(ngModel)]="f.password"
+          /></label>
+        }
+        @if (f.rol === "doctor") {
+          <label
+            >Especialidad<select
+              name="especialidad_id"
+              required
+              [(ngModel)]="f.especialidad_id"
+            >
+              <option value="">Seleccionar especialidad</option>
+              @for (s of specialties; track s.id) {
+                <option [value]="s.id">{{ s.nombre }}</option>
+              }
+            </select></label
+          >
+          <label
+            >Teléfono (opcional)<input
+              type="tel"
+              name="telefono"
+              maxlength="40"
+              [(ngModel)]="f.telefono"
+          /></label>
+          <label
+            >Color en agenda<input
+              type="color"
+              name="color"
+              [(ngModel)]="f.color"
+          /></label>
+        }
+      </fieldset>
+      @if (f.rol === "doctor" && !specialties.length) {
+        <p>
+          Primero agrega una especialidad en Configuración → Especialidades.
+        </p>
+      }
+      @if (f.id === user.id) {
+        <p>Si cambias el correo, tendrás que iniciar sesión de nuevo.</p>
+      }
+      <footer>
+        <button
+          type="button"
+          [disabled]="busy()"
+          (click)="edit = undefined; dirty = false"
+        >
+          Cancelar
+        </button>
+        <button
+          class="main"
+          [disabled]="busy() || (f.rol === 'doctor' && !specialties.length)"
+        >
+          Guardar
+        </button>
+      </footer>
+    </form>
+  </div>
+}

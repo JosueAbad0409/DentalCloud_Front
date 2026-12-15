@@ -1,0 +1,11 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.strip b {
+  text-transform: capitalize;
+}
+.item > b {
+  font-variant-numeric: tabular-nums;
+}

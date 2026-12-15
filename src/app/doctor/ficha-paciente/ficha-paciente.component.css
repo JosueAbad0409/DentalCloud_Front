@@ -1,0 +1,16 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.drop {
+  border: 2px dashed #a2c7ce;
+  border-radius: 14px;
+  padding: 25px;
+  color: var(--teal);
+  background: #f5fbfb;
+}
+iframe {
+  width: 100%;
+  height: 70vh;
+  border: 0;
+}

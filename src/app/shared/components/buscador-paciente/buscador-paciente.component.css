@@ -1,0 +1,11 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.dropdown button:focus-visible {
+  background: #dcf6f1;
+}
+.dropdown small {
+  font-variant-numeric: tabular-nums;
+}

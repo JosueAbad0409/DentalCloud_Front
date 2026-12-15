@@ -1,0 +1,44 @@
+@if (pending()) {
+  <dc-skeleton tipo="resumen" />
+} @else {
+  <div class="toolbar">
+    <h1>Resumen global</h1>
+    <button class="ml-auto" (click)="csv('invoices')">↓ Facturas CSV</button
+    ><button (click)="csv('patients')">↓ Pacientes CSV</button>
+  </div>
+  <div class="stats">
+    @for (k of ["Total facturado", "Cobrado", "Por cobrar"]; track k) {
+      <div class="card">
+        {{ k }}<strong>{{ money(sums[$index] / 100) }}</strong>
+      </div>
+    }
+  </div>
+  <div class="columns">
+    <div class="card">
+      <h2>Producción por odontólogo</h2>
+      @for (d of docs; track d.doctor_id) {
+        <div class="item">
+          <div>
+            {{ d.nombre
+            }}<small
+              >{{ d.consultas }} consultas ·
+              {{ d.procedimientos }} procedimientos</small
+            >
+          </div>
+          <b class="ml-auto">{{ money(d.produccion) }}</b>
+        </div>
+      } @empty {
+        <p>Sin producción registrada</p>
+      }
+    </div>
+    <div class="card">
+      <h2>Citas por estado</h2>
+      @for (s of states | keyvalue; track s.key) {
+        <p>{{ s.key }} · {{ s.value }} de {{ count }}</p>
+        <div class="bar"><i [style.width.%]="(100 * s.value) / count"></i></div>
+      } @empty {
+        <p>Sin citas</p>
+      }
+    </div>
+  </div>
+}
